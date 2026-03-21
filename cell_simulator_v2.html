@@ -1,0 +1,670 @@
+
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+#app {
+  display: grid;
+  grid-template-columns: 130px 1fr 220px 130px 190px;
+  grid-template-rows: 1fr 120px;
+  height: 100vh;
+  background: #050a0f;
+  color: #7ecfaa;
+  font-family: 'Courier New', monospace;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid #1a3a2a;
+}
+.panel { border-right: 1px solid #1a3a2a; padding: 8px; overflow-y: auto; }
+.panel-title {
+  font-size: 8px; letter-spacing: 2px; color: #3a7a5a;
+  text-transform: uppercase; margin-bottom: 8px; padding-bottom: 5px;
+  border-bottom: 1px solid #1a3a2a;
+}
+#left-panel { grid-column:1; grid-row:1; background:#060d10; }
+#sim-panel { grid-column:2; grid-row:1; position:relative; background:#020608; overflow:hidden; }
+#graph-panel { grid-column:3; grid-row:1; background:#040b0e; border-right:1px solid #1a3a2a; padding:8px; overflow:hidden; }
+#right-panel { grid-column:4; grid-row:1; background:#060d10; }
+#actuator-panel { grid-column:5; grid-row:1; background:#040a0d; border-right:none; overflow-y:auto; padding:8px; }
+#timeline-panel {
+  grid-column:1/-1; grid-row:2;
+  background:#040a0d; border-top:1px solid #1a3a2a;
+  padding:8px 14px; display:flex; flex-direction:column; gap:5px;
+}
+
+canvas#simCanvas { width:100%; height:100%; display:block; }
+
+.cell-option {
+  display:flex; align-items:center; gap:6px;
+  padding:6px 7px; margin-bottom:4px;
+  border:1px solid #1a3a2a; border-radius:3px;
+  cursor:grab; font-size:10px; color:#5abf8f;
+  background:#081210; user-select:none; transition:border-color 0.2s;
+}
+.cell-option:hover { border-color:#2a6a4a; }
+.cell-icon { width:20px; height:20px; flex-shrink:0; }
+.shape-option {
+  padding:6px 7px; margin-bottom:4px;
+  border:1px solid #1a3a2a; border-radius:3px;
+  cursor:pointer; font-size:10px; color:#5abf8f;
+  background:#081210; text-align:center; transition:all 0.2s;
+}
+.shape-option:hover { border-color:#2a6a4a; }
+.shape-option.active { border-color:#3dffa0; color:#3dffa0; background:#0d2a1a; }
+
+.actuator-row { margin-bottom:7px; padding-bottom:7px; border-bottom:1px solid #0e2018; }
+.actuator-label { font-size:8px; color:#3a7a5a; letter-spacing:1px; margin-bottom:3px; display:flex; justify-content:space-between; }
+.actuator-val { color:#3dffa0; }
+input[type=range] {
+  width:100%; height:3px; margin:2px 0;
+  -webkit-appearance:none; background:#1a3a2a; border-radius:2px; outline:none;
+}
+input[type=range]::-webkit-slider-thumb {
+  -webkit-appearance:none; width:9px; height:9px;
+  border-radius:50%; background:#3dffa0; cursor:pointer;
+}
+.btn-upload {
+  width:100%; padding:4px; font-size:8px; letter-spacing:1px;
+  background:transparent; border:1px dashed #2a5a3a; color:#3a7a5a;
+  border-radius:3px; cursor:pointer; margin-top:5px;
+  font-family:'Courier New',monospace;
+}
+.btn-upload:hover { border-color:#3dffa0; color:#3dffa0; }
+
+.status-bar {
+  position:absolute; top:7px; left:50%; transform:translateX(-50%);
+  font-size:8px; letter-spacing:1.5px; color:#3a6a4a;
+  background:rgba(5,10,15,0.85); padding:3px 10px;
+  border:1px solid #1a3a2a; border-radius:3px; white-space:nowrap; pointer-events:none;
+}
+.drop-hint {
+  position:absolute; top:50%; left:50%; transform:translate(-50%,-50%);
+  text-align:center; pointer-events:none;
+}
+.drop-hint p { font-size:9px; color:#1a4a2a; letter-spacing:2px; }
+#morph-progress {
+  position:absolute; bottom:7px; left:7px; right:7px;
+  font-size:8px; color:#2a6a4a; letter-spacing:1px; pointer-events:none;
+}
+.progress-bar-bg { height:2px; background:#1a3a2a; border-radius:1px; margin-top:3px; }
+.progress-bar-fill { height:2px; background:#3dffa0; border-radius:1px; transition:width 0.1s; }
+
+.timeline-row { display:flex; align-items:center; gap:10px; }
+.tl-label { font-size:8px; color:#3a7a5a; letter-spacing:1px; min-width:65px; }
+#timeSlider {
+  flex:1; height:4px; -webkit-appearance:none;
+  background:linear-gradient(to right,#3dffa0 0%,#1a3a2a 0%);
+  border-radius:2px; outline:none;
+}
+#timeSlider::-webkit-slider-thumb {
+  -webkit-appearance:none; width:13px; height:13px;
+  border-radius:50%; background:#3dffa0; cursor:pointer; border:2px solid #050a0f;
+}
+.tl-time { font-size:10px; color:#3dffa0; min-width:60px; text-align:right; }
+.graph-bar-wrap { display:flex; gap:1px; align-items:flex-end; height:28px; flex:1; }
+.graph-bar { flex:1; background:#1a3a2a; border-radius:1px; min-height:2px; transition:height 0.3s; }
+
+.metric-chart { margin-bottom:10px; }
+.metric-header { display:flex; justify-content:space-between; align-items:baseline; margin-bottom:3px; }
+.metric-name { font-size:8px; letter-spacing:1px; color:#3a7a5a; }
+.metric-val { font-size:11px; color:#3dffa0; font-weight:bold; }
+.metric-unit { font-size:7px; color:#2a5a3a; }
+canvas.metric-canvas { width:100%; height:52px; display:block; }
+</style>
+
+<div id="app">
+  <div class="panel" id="left-panel">
+    <div class="panel-title">Input Cells</div>
+    <div class="cell-option" draggable="true" data-type="sphere">
+      <svg class="cell-icon" viewBox="0 0 22 22"><circle cx="11" cy="11" r="8" fill="none" stroke="#3dffa0" stroke-width="1.2"/><ellipse cx="11" cy="11" rx="8" ry="3.5" fill="none" stroke="#2a7a5a" stroke-width="0.8"/><line x1="3" y1="11" x2="19" y2="11" stroke="#2a7a5a" stroke-width="0.8"/></svg>Sphere
+    </div>
+    <div class="cell-option" draggable="true" data-type="star">
+      <svg class="cell-icon" viewBox="0 0 22 22"><polygon points="11,2 13.5,8.5 20,8.5 14.5,13 16.5,20 11,16 5.5,20 7.5,13 2,8.5 8.5,8.5" fill="none" stroke="#3dffa0" stroke-width="1.2"/></svg>Star
+    </div>
+    <div class="cell-option" draggable="true" data-type="cube">
+      <svg class="cell-icon" viewBox="0 0 22 22"><rect x="4" y="7" width="10" height="10" fill="none" stroke="#3dffa0" stroke-width="1.2"/><polyline points="4,7 9,2 19,2 19,12 14,17" fill="none" stroke="#3dffa0" stroke-width="1.2"/><line x1="9" y1="2" x2="9" y2="12" stroke="#2a7a5a" stroke-width="0.8"/><line x1="9" y1="12" x2="19" y2="12" stroke="#2a7a5a" stroke-width="0.8"/></svg>Cube
+    </div>
+    <div class="cell-option" draggable="true" data-type="pyramid">
+      <svg class="cell-icon" viewBox="0 0 22 22"><polygon points="11,2 20,18 2,18" fill="none" stroke="#3dffa0" stroke-width="1.2"/><line x1="11" y1="2" x2="11" y2="18" stroke="#2a7a5a" stroke-width="0.8"/></svg>Pyramid
+    </div>
+    <button class="btn-upload">+ Upload</button>
+  </div>
+
+  <div id="sim-panel">
+    <canvas id="simCanvas"></canvas>
+    <div class="status-bar" id="statusBar">ZERO-G SIMULATOR READY</div>
+    <div class="drop-hint" id="dropHint"><p>DRAG CELL<br>TO SIMULATE</p></div>
+    <div id="morph-progress" style="display:none">
+      <span id="morphLabel">MORPHING</span>
+      <div class="progress-bar-bg"><div class="progress-bar-fill" id="morphFill" style="width:0%"></div></div>
+    </div>
+  </div>
+
+  <div id="graph-panel">
+    <div class="panel-title">Metrics over time</div>
+    <div class="metric-chart">
+      <div class="metric-header">
+        <span class="metric-name">VOLUME</span>
+        <span><span class="metric-val" id="mv-volume">—</span> <span class="metric-unit">μm³</span></span>
+      </div>
+      <canvas class="metric-canvas" id="chart-volume" height="52"></canvas>
+    </div>
+    <div class="metric-chart">
+      <div class="metric-header">
+        <span class="metric-name">SURFACE AREA</span>
+        <span><span class="metric-val" id="mv-surface">—</span> <span class="metric-unit">μm²</span></span>
+      </div>
+      <canvas class="metric-canvas" id="chart-surface" height="52"></canvas>
+    </div>
+    <div class="metric-chart">
+      <div class="metric-header">
+        <span class="metric-name">SPHERICITY</span>
+        <span><span class="metric-val" id="mv-sphericity">—</span> <span class="metric-unit">index</span></span>
+      </div>
+      <canvas class="metric-canvas" id="chart-sphericity" height="52"></canvas>
+    </div>
+    <div class="metric-chart">
+      <div class="metric-header">
+        <span class="metric-name">ACTUATOR POWER</span>
+        <span><span class="metric-val" id="mv-power">—</span> <span class="metric-unit">mW</span></span>
+      </div>
+      <canvas class="metric-canvas" id="chart-power" height="52"></canvas>
+    </div>
+  </div>
+
+  <div class="panel" id="right-panel">
+    <div class="panel-title">Output</div>
+    <div class="shape-option active" data-shape="sphere" onclick="selectShape('sphere',this)">
+      <svg class="cell-icon" viewBox="0 0 22 22" style="display:block;margin:0 auto 2px"><circle cx="11" cy="11" r="8" fill="none" stroke="#3dffa0" stroke-width="1.5"/></svg>Sphere
+    </div>
+    <div class="shape-option" data-shape="cube" onclick="selectShape('cube',this)">
+      <svg class="cell-icon" viewBox="0 0 22 22" style="display:block;margin:0 auto 2px"><rect x="4" y="4" width="13" height="13" fill="none" stroke="#3dffa0" stroke-width="1.5"/></svg>Cube
+    </div>
+    <div class="shape-option" data-shape="cylinder" onclick="selectShape('cylinder',this)">
+      <svg class="cell-icon" viewBox="0 0 22 22" style="display:block;margin:0 auto 2px"><ellipse cx="11" cy="5" rx="7" ry="2.5" fill="none" stroke="#3dffa0" stroke-width="1.2"/><ellipse cx="11" cy="17" rx="7" ry="2.5" fill="none" stroke="#3dffa0" stroke-width="1.2"/><line x1="4" y1="5" x2="4" y2="17" stroke="#3dffa0" stroke-width="1.2"/><line x1="18" y1="5" x2="18" y2="17" stroke="#3dffa0" stroke-width="1.2"/></svg>Cylinder
+    </div>
+    <div class="shape-option" data-shape="torus" onclick="selectShape('torus',this)">
+      <svg class="cell-icon" viewBox="0 0 22 22" style="display:block;margin:0 auto 2px"><ellipse cx="11" cy="11" rx="8" ry="4" fill="none" stroke="#3dffa0" stroke-width="1.2"/><ellipse cx="11" cy="11" rx="3" ry="1.5" fill="none" stroke="#3dffa0" stroke-width="1.2"/></svg>Torus
+    </div>
+    <button class="btn-upload">+ Upload</button>
+  </div>
+
+  <div id="actuator-panel">
+    <div class="panel-title">Actuators</div>
+    <div id="actuator-list"></div>
+  </div>
+
+  <div id="timeline-panel">
+    <div class="timeline-row">
+      <span class="tl-label">TIME AXIS</span>
+      <input type="range" id="timeSlider" min="0" max="365" value="0" step="1">
+      <span class="tl-time" id="timeDisplay">Day 0</span>
+    </div>
+    <div class="timeline-row">
+      <span class="tl-label">CELL VOLUME</span>
+      <div class="graph-bar-wrap" id="graphBars"></div>
+      <span class="tl-time" id="morphPct">0%</span>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const NUM_ACTUATORS = 10;
+let scene, camera, renderer, cellMesh, actuatorMeshes = [], animFrame;
+let currentInputShape = null, currentOutputShape = 'sphere';
+let timeDay = 0;
+let actuatorData = [];
+let pressureParticles = [];
+let clock = { t: 0 };
+let metricHistory = { volume:[], surface:[], sphericity:[], power:[] };
+const MAX_HISTORY = 100;
+
+function initActuators() {
+  actuatorData = [];
+  for (let i = 0; i < NUM_ACTUATORS; i++) {
+    actuatorData.push({ phase: Math.round((i/NUM_ACTUATORS)*360), freq: +(1 + (i%5)*0.8).toFixed(1), pos: new THREE.Vector3() });
+  }
+  renderActuatorPanel();
+}
+
+function renderActuatorPanel() {
+  const el = document.getElementById('actuator-list');
+  el.innerHTML = '';
+  actuatorData.forEach((a, i) => {
+    const div = document.createElement('div');
+    div.className = 'actuator-row';
+    div.innerHTML = `<div class="actuator-label">ACT-${String(i+1).padStart(2,'0')} <span class="actuator-val" id="av${i}">${a.phase}° ${a.freq.toFixed(1)}Hz</span></div>
+    <input type="range" min="0" max="360" value="${a.phase}" step="1" oninput="updateActuator(${i},'phase',+this.value)">
+    <input type="range" min="0.1" max="10" value="${a.freq}" step="0.1" oninput="updateActuator(${i},'freq',+this.value)">`;
+    el.appendChild(div);
+  });
+}
+
+function updateActuator(i, key, val) {
+  actuatorData[i][key] = val;
+  document.getElementById('av'+i).textContent = actuatorData[i].phase + '° ' + actuatorData[i].freq.toFixed(1) + 'Hz';
+  if (cellMesh) recomputeMorph();
+}
+
+function initThree() {
+  const canvas = document.getElementById('simCanvas');
+  const panel = document.getElementById('sim-panel');
+  const W = panel.clientWidth, H = panel.clientHeight;
+  renderer = new THREE.WebGLRenderer({ canvas, antialias:true, alpha:true });
+  renderer.setSize(W, H);
+  renderer.setClearColor(0x020608, 1);
+  scene = new THREE.Scene();
+  camera = new THREE.PerspectiveCamera(45, W/H, 0.1, 100);
+  camera.position.set(0, 0, 6.5);
+
+  scene.add(new THREE.AmbientLight(0x0a2a1a, 1.2));
+  const dl = new THREE.DirectionalLight(0x3dffa0, 1.4); dl.position.set(3,5,3); scene.add(dl);
+  const dl2 = new THREE.DirectionalLight(0x1a5aff, 0.5); dl2.position.set(-4,-2,-2); scene.add(dl2);
+
+  addStarfield();
+  addActuatorRing();
+  initPressureParticles();
+  animateLoop();
+  window.addEventListener('resize', () => {
+    const W2 = panel.clientWidth, H2 = panel.clientHeight;
+    camera.aspect = W2/H2; camera.updateProjectionMatrix(); renderer.setSize(W2,H2);
+  });
+}
+
+function addStarfield() {
+  const geo = new THREE.BufferGeometry();
+  const v = [];
+  for (let i=0;i<500;i++) v.push((Math.random()-.5)*40,(Math.random()-.5)*40,(Math.random()-.5)*40);
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(v,3));
+  scene.add(new THREE.Points(geo, new THREE.PointsMaterial({ color:0x1a4a2a, size:0.035 })));
+}
+
+function addActuatorRing() {
+  actuatorMeshes.forEach(m => scene.remove(m.mesh));
+  actuatorMeshes = [];
+  const geo = new THREE.OctahedronGeometry(0.13, 0);
+  for (let i=0; i<NUM_ACTUATORS; i++) {
+    const phi = Math.acos(-1 + (2*i)/NUM_ACTUATORS);
+    const theta = Math.sqrt(NUM_ACTUATORS*Math.PI)*phi;
+    const mat = new THREE.MeshStandardMaterial({ color:0x1a6a4a, emissive:0x0a3a2a });
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.position.setFromSphericalCoords(2.9, phi, theta);
+    actuatorData[i].pos.copy(mesh.position);
+    scene.add(mesh);
+
+    const lineGeo = new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(0,0,0), mesh.position.clone()]);
+    const line = new THREE.Line(lineGeo, new THREE.LineBasicMaterial({ color:0x0d3a1a, transparent:true, opacity:0.3 }));
+    scene.add(line);
+    actuatorMeshes.push({ mesh, line });
+  }
+}
+
+// --- PRESSURE PARTICLE SYSTEM ---
+const MAX_PARTICLES = 300;
+function initPressureParticles() {
+  const geo = new THREE.BufferGeometry();
+  const positions = new Float32Array(MAX_PARTICLES * 3);
+  const colors = new Float32Array(MAX_PARTICLES * 3);
+  const sizes = new Float32Array(MAX_PARTICLES);
+  geo.setAttribute('position', new THREE.BufferAttribute(positions, 3));
+  geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
+  geo.setAttribute('size', new THREE.BufferAttribute(sizes, 1));
+
+  const mat = new THREE.PointsMaterial({
+    size: 0.06, vertexColors: true, transparent: true, opacity: 0.8,
+    sizeAttenuation: true, depthWrite: false
+  });
+  const system = new THREE.Points(geo, mat);
+  scene.add(system);
+
+  pressureParticles = {
+    system, geo,
+    pool: Array.from({ length: MAX_PARTICLES }, (_, i) => ({
+      active: false, idx: i,
+      x:0,y:0,z:0, vx:0,vy:0,vz:0,
+      life:0, maxLife:0, actuatorIdx:0, r:0,g:0,b:0
+    }))
+  };
+}
+
+function emitPressureWave(actuatorIdx) {
+  const a = actuatorData[actuatorIdx];
+  const pos = a.pos;
+  const count = 4 + Math.floor(a.freq);
+  let spawned = 0;
+  for (let p of pressureParticles.pool) {
+    if (!p.active && spawned < count) {
+      p.active = true;
+      p.x = pos.x + (Math.random()-.5)*0.15;
+      p.y = pos.y + (Math.random()-.5)*0.15;
+      p.z = pos.z + (Math.random()-.5)*0.15;
+      const dir = new THREE.Vector3(-pos.x,-pos.y,-pos.z).normalize();
+      const spread = 0.3;
+      p.vx = (dir.x + (Math.random()-.5)*spread) * (0.04 + a.freq*0.006);
+      p.vy = (dir.y + (Math.random()-.5)*spread) * (0.04 + a.freq*0.006);
+      p.vz = (dir.z + (Math.random()-.5)*spread) * (0.04 + a.freq*0.006);
+      p.life = 0;
+      p.maxLife = 40 + Math.random()*30;
+      p.r = 0.1 + Math.random()*0.2;
+      p.g = 0.8 + Math.random()*0.2;
+      p.b = 0.5 + Math.random()*0.3;
+      spawned++;
+    }
+  }
+}
+
+function updatePressureParticles() {
+  const positions = pressureParticles.geo.attributes.position.array;
+  const colors = pressureParticles.geo.attributes.color.array;
+  const sizes = pressureParticles.geo.attributes.size.array;
+
+  for (let p of pressureParticles.pool) {
+    const i = p.idx;
+    if (p.active) {
+      p.life++;
+      p.x += p.vx; p.y += p.vy; p.z += p.vz;
+      const t = p.life / p.maxLife;
+      const fade = t < 0.2 ? t/0.2 : 1-(t-0.2)/0.8;
+      if (p.life >= p.maxLife) { p.active = false; }
+      positions[i*3]   = p.x;
+      positions[i*3+1] = p.y;
+      positions[i*3+2] = p.z;
+      colors[i*3]   = p.r * fade;
+      colors[i*3+1] = p.g * fade;
+      colors[i*3+2] = p.b * fade;
+      sizes[i] = 0.06 * (1 - t*0.5);
+    } else {
+      positions[i*3] = 9999; positions[i*3+1] = 9999; positions[i*3+2] = 9999;
+      colors[i*3] = 0; colors[i*3+1] = 0; colors[i*3+2] = 0;
+      sizes[i] = 0;
+    }
+  }
+  pressureParticles.geo.attributes.position.needsUpdate = true;
+  pressureParticles.geo.attributes.color.needsUpdate = true;
+  pressureParticles.geo.attributes.size.needsUpdate = true;
+}
+
+function makeGeometry(shape) {
+  switch(shape) {
+    case 'sphere':   return new THREE.SphereGeometry(1, 32, 32);
+    case 'cube':     return new THREE.BoxGeometry(1.6,1.6,1.6,8,8,8);
+    case 'cylinder': return new THREE.CylinderGeometry(0.8,0.8,2,32);
+    case 'torus':    return new THREE.TorusGeometry(0.9,0.4,16,32);
+    case 'star': {
+      const g = new THREE.SphereGeometry(1,32,32);
+      const pos = g.attributes.position;
+      for (let i=0;i<pos.count;i++) {
+        const v = new THREE.Vector3().fromBufferAttribute(pos,i);
+        v.multiplyScalar(1 + Math.abs(Math.sin(v.x*5)*Math.cos(v.y*5))*0.5);
+        pos.setXYZ(i,v.x,v.y,v.z);
+      }
+      pos.needsUpdate=true; g.computeVertexNormals(); return g;
+    }
+    case 'pyramid': return new THREE.ConeGeometry(1.2,2,4);
+    default: return new THREE.SphereGeometry(1,32,32);
+  }
+}
+
+function spawnCell(type) {
+  if (cellMesh) { scene.remove(cellMesh); cellMesh=null; }
+  currentInputShape = type;
+  document.getElementById('dropHint').style.display = 'none';
+  document.getElementById('morph-progress').style.display = 'block';
+  metricHistory = { volume:[], surface:[], sphericity:[], power:[] };
+
+  const geo = makeGeometry(type);
+  const mat = new THREE.MeshStandardMaterial({
+    color:0x0a3a2a, emissive:0x0d5a3a, wireframe:false,
+    transparent:true, opacity:0.85, roughness:0.4, metalness:0.2
+  });
+  cellMesh = new THREE.Mesh(geo, mat);
+  cellMesh.userData.basePositions = Float32Array.from(geo.attributes.position.array);
+  cellMesh.userData.morphPositions = null;
+  scene.add(cellMesh);
+  recomputeMorph();
+  updateStatus('CELL LOADED: ' + type.toUpperCase());
+  updateGraphBars(0);
+}
+
+function getTargetPositions(targetShape, baseGeo) {
+  const targetGeo = makeGeometry(targetShape);
+  const basePos = baseGeo.attributes.position;
+  const targPos = targetGeo.attributes.position;
+  const result = new Float32Array(basePos.count*3);
+  for (let i=0;i<basePos.count;i++) {
+    const v = new THREE.Vector3().fromBufferAttribute(basePos,i).normalize();
+    const angle = actuatorData.reduce((sum,a,idx) => {
+      const phi = (idx/NUM_ACTUATORS)*Math.PI*2;
+      return sum + Math.sin(v.angleTo(new THREE.Vector3(Math.cos(phi),Math.sin(phi),0))+a.phase*Math.PI/180)*0.05*a.freq;
+    }, 0);
+    const si = i < targPos.count ? i : i % targPos.count;
+    result[i*3]   = targPos.getX(si) + Math.sin(angle)*0.05;
+    result[i*3+1] = targPos.getY(si) + Math.cos(angle)*0.05;
+    result[i*3+2] = targPos.getZ(si) + Math.sin(angle*1.3)*0.05;
+  }
+  return result;
+}
+
+function recomputeMorph() {
+  if (!cellMesh) return;
+  cellMesh.userData.morphPositions = getTargetPositions(currentOutputShape, cellMesh.geometry);
+  document.getElementById('morphLabel').textContent = 'MORPHING → ' + currentOutputShape.toUpperCase();
+}
+
+function lerpPositions(t) {
+  if (!cellMesh || !cellMesh.userData.morphPositions) return;
+  const geo = cellMesh.geometry;
+  const base = cellMesh.userData.basePositions;
+  const target = cellMesh.userData.morphPositions;
+  const pos = geo.attributes.position;
+  const ease = t < 0.5 ? 2*t*t : -1+(4-2*t)*t;
+  for (let i=0;i<pos.count;i++) {
+    pos.setX(i, base[i*3]   + (target[i*3]   - base[i*3])   * ease);
+    pos.setY(i, base[i*3+1] + (target[i*3+1] - base[i*3+1]) * ease);
+    pos.setZ(i, base[i*3+2] + (target[i*3+2] - base[i*3+2]) * ease);
+  }
+  pos.needsUpdate=true; geo.computeVertexNormals();
+}
+
+function computeMetrics(t) {
+  const shapeSphericity = { sphere:1.0, cube:0.806, cylinder:0.874, torus:0.683, star:0.72, pyramid:0.671 };
+  const shapeVolume     = { sphere:4.19, cube:4.10, cylinder:4.02, torus:3.55, star:3.8, pyramid:3.35 };
+  const shapeSurface    = { sphere:12.57, cube:15.36, cylinder:14.07, torus:17.74, star:16.2, pyramid:18.1 };
+  const inS = shapeSphericity[currentInputShape]  || 1.0;
+  const outS= shapeSphericity[currentOutputShape] || 1.0;
+  const inV = shapeVolume[currentInputShape]  || 4.19;
+  const outV= shapeVolume[currentOutputShape] || 4.19;
+  const inA = shapeSurface[currentInputShape]  || 12.57;
+  const outA= shapeSurface[currentOutputShape] || 12.57;
+  const ease = t < 0.5 ? 2*t*t : -1+(4-2*t)*t;
+  const growth = 1 + t * 0.6 + Math.sin(t*Math.PI)*0.15;
+  const noise = (Math.random()-.5)*0.04;
+  return {
+    volume:     +((inV + (outV-inV)*ease) * growth + noise).toFixed(2),
+    surface:    +((inA + (outA-inA)*ease) * growth + noise*2).toFixed(2),
+    sphericity: +((inS + (outS-inS)*ease) + noise*0.05).toFixed(3),
+    power:      +(actuatorData.reduce((s,a)=>s+a.freq*a.phase/360,0)/NUM_ACTUATORS * (1+t)).toFixed(2)
+  };
+}
+
+let frameCount = 0;
+function animateLoop() {
+  animFrame = requestAnimationFrame(animateLoop);
+  clock.t += 0.008;
+  frameCount++;
+
+  if (cellMesh) {
+    const t = timeDay / 365;
+    lerpPositions(t);
+    cellMesh.rotation.y += 0.003;
+    cellMesh.rotation.x += 0.001;
+    const pulse = 1 + Math.sin(clock.t*2)*0.012;
+    cellMesh.scale.setScalar(pulse);
+    cellMesh.material.emissiveIntensity = 0.4 + Math.sin(clock.t)*0.15;
+  }
+
+  actuatorMeshes.forEach((am, i) => {
+    const a = actuatorData[i];
+    const wave = Math.sin(clock.t * a.freq + a.phase * Math.PI/180);
+    am.mesh.material.emissive.setRGB(0, 0.25+wave*0.25, 0.08+wave*0.1);
+    am.mesh.scale.setScalar(0.8+wave*0.35);
+    if (Math.floor(clock.t * a.freq * 2) !== Math.floor((clock.t - 0.008) * a.freq * 2)) {
+      emitPressureWave(i);
+    }
+  });
+
+  updatePressureParticles();
+
+  if (frameCount % 8 === 0 && cellMesh) {
+    const t = timeDay/365;
+    const m = computeMetrics(t);
+    metricHistory.volume.push(m.volume);
+    metricHistory.surface.push(m.surface);
+    metricHistory.sphericity.push(m.sphericity);
+    metricHistory.power.push(m.power);
+    if (metricHistory.volume.length > MAX_HISTORY) {
+      metricHistory.volume.shift(); metricHistory.surface.shift();
+      metricHistory.sphericity.shift(); metricHistory.power.shift();
+    }
+    document.getElementById('mv-volume').textContent = m.volume.toFixed(2);
+    document.getElementById('mv-surface').textContent = m.surface.toFixed(2);
+    document.getElementById('mv-sphericity').textContent = m.sphericity.toFixed(3);
+    document.getElementById('mv-power').textContent = m.power.toFixed(2);
+    drawMetricCharts();
+  }
+
+  renderer.render(scene, camera);
+}
+
+function drawMetricCharts() {
+  drawChart('chart-volume',    metricHistory.volume,     '#3dffa0', '#0d2a1a');
+  drawChart('chart-surface',   metricHistory.surface,    '#3ab8ff', '#0a1a2a');
+  drawChart('chart-sphericity',metricHistory.sphericity, '#ffb83d', '#2a1a00');
+  drawChart('chart-power',     metricHistory.power,      '#ff6b6b', '#2a0a0a');
+}
+
+function drawChart(id, data, lineColor, fillColor) {
+  const canvas = document.getElementById(id);
+  if (!canvas || data.length < 2) return;
+  const dpr = window.devicePixelRatio || 1;
+  const W = canvas.offsetWidth || 200;
+  const H = 52;
+  canvas.width  = W * dpr;
+  canvas.height = H * dpr;
+  const ctx = canvas.getContext('2d');
+  ctx.scale(dpr, dpr);
+  ctx.clearRect(0, 0, W, H);
+
+  const min = Math.min(...data) * 0.97;
+  const max = Math.max(...data) * 1.03;
+  const range = max - min || 1;
+  const step = W / (data.length - 1);
+
+  ctx.beginPath();
+  ctx.moveTo(0, H);
+  data.forEach((v, i) => {
+    const x = i * step;
+    const y = H - ((v - min) / range) * (H - 4);
+    if (i === 0) ctx.lineTo(x, y); else ctx.lineTo(x, y);
+  });
+  ctx.lineTo((data.length-1)*step, H);
+  ctx.closePath();
+  ctx.fillStyle = fillColor;
+  ctx.fill();
+
+  ctx.beginPath();
+  data.forEach((v, i) => {
+    const x = i * step;
+    const y = H - ((v - min) / range) * (H - 4);
+    i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+  });
+  ctx.strokeStyle = lineColor;
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  const last = data[data.length-1];
+  const lx = (data.length-1)*step;
+  const ly = H - ((last - min)/range)*(H-4);
+  ctx.beginPath();
+  ctx.arc(lx, ly, 2.5, 0, Math.PI*2);
+  ctx.fillStyle = lineColor;
+  ctx.fill();
+
+  ctx.strokeStyle = '#1a3a2a';
+  ctx.lineWidth = 0.5;
+  [0.25, 0.5, 0.75].forEach(f => {
+    const y = H * (1-f) + 2;
+    ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke();
+  });
+}
+
+function selectShape(shape, el) {
+  document.querySelectorAll('.shape-option').forEach(s=>s.classList.remove('active'));
+  el.classList.add('active');
+  currentOutputShape = shape;
+  if (cellMesh) recomputeMorph();
+  updateStatus('OUTPUT → ' + shape.toUpperCase());
+  updateActuatorsForShape(shape);
+  metricHistory = { volume:[], surface:[], sphericity:[], power:[] };
+}
+
+function updateActuatorsForShape(shape) {
+  const presets = {
+    sphere:   { phases:[0,36,72,108,144,180,216,252,288,324], freqs:[1,1,1,1,1,1,1,1,1,1] },
+    cube:     { phases:[0,45,90,135,0,45,90,135,180,225],     freqs:[2,2,2,2,2,2,2,2,2,2] },
+    cylinder: { phases:[0,0,90,90,180,180,270,270,45,135],    freqs:[1.5,1.5,3,3,1.5,1.5,3,3,2,2] },
+    torus:    { phases:[0,60,120,180,240,300,30,90,150,210],  freqs:[4,4,4,4,4,4,2,2,2,2] }
+  };
+  const p = presets[shape] || presets.sphere;
+  actuatorData.forEach((a,i) => { a.phase=p.phases[i]; a.freq=p.freqs[i]; });
+  renderActuatorPanel();
+}
+
+function updateGraphBars(day) {
+  const container = document.getElementById('graphBars');
+  if (!container.children.length) {
+    for (let i=0;i<40;i++) { const b=document.createElement('div'); b.className='graph-bar'; container.appendChild(b); }
+  }
+  Array.from(container.children).forEach((b,i) => {
+    const threshold = (i/40)*365;
+    const val = day>=threshold ? (20+Math.sin(i*0.5)*8+(day/365)*50) : 5;
+    b.style.height = Math.round(val)+'%';
+    b.style.background = day>=threshold ? '#2a8a5a' : '#1a3a2a';
+  });
+}
+
+function updateStatus(msg) { document.getElementById('statusBar').textContent = msg; }
+
+document.getElementById('timeSlider').addEventListener('input', function() {
+  timeDay = +this.value;
+  const months = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const mo = months[Math.floor(timeDay/30.4)%12];
+  document.getElementById('timeDisplay').textContent = timeDay===0?'Day 0':mo+' +'+timeDay+'d';
+  this.style.background = `linear-gradient(to right,#3dffa0 ${(timeDay/365)*100}%,#1a3a2a ${(timeDay/365)*100}%)`;
+  const pct = Math.round((timeDay/365)*100);
+  document.getElementById('morphPct').textContent = pct+'%';
+  document.getElementById('morphFill').style.width = pct+'%';
+  updateGraphBars(timeDay);
+});
+
+const simPanel = document.getElementById('sim-panel');
+simPanel.addEventListener('dragover', e => { e.preventDefault(); });
+simPanel.addEventListener('drop', e => {
+  e.preventDefault();
+  const type = e.dataTransfer.getData('cellType');
+  if (type) {
+    spawnCell(type);
+    document.getElementById('timeSlider').value = 0;
+    timeDay = 0;
+    document.getElementById('morphPct').textContent = '0%';
+    document.getElementById('timeSlider').style.background = 'linear-gradient(to right,#3dffa0 0%,#1a3a2a 0%)';
+    updateGraphBars(0);
+  }
+});
+document.querySelectorAll('.cell-option').forEach(el => {
+  el.addEventListener('dragstart', e => e.dataTransfer.setData('cellType', el.dataset.type));
+});
+
+initActuators();
+initThree();
+updateGraphBars(0);
+</script>
