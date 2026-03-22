@@ -77,6 +77,14 @@ canvas.mc{width:100%;height:48px;display:block;}
 .qbtns{display:flex;gap:3px;margin-bottom:9px;flex-wrap:wrap;}
 .qbtn{padding:3px 6px;font-size:8px;background:transparent;border:1px solid #2a5a3a;color:#3a7a5a;border-radius:2px;cursor:pointer;font-family:'Courier New',monospace;}
 .qbtn:hover{border-color:#3dffa0;color:#3dffa0;}
+/* mini oscilloscope per actuator */
+canvas.osc{width:100%;height:20px;display:block;margin-top:3px;background:#020a06;border-radius:1px;border:1px solid #0d2018;}
+/* field info badge bottom-left of canvas */
+#finfo{position:absolute;bottom:30px;left:10px;font-size:7px;letter-spacing:1px;color:#2a6a4a;background:rgba(3,8,6,0.85);padding:3px 8px;border:1px solid #1a3a2a;border-radius:2px;pointer-events:none;z-index:2;line-height:1.7;display:none;}
+#finfo span{color:#3dffa0;}
+/* coherence badge in timeline bar */
+#cohbadge{font-size:8px;letter-spacing:1px;color:#2a7a5a;background:#030a06;border:1px solid #1a3a2a;border-radius:2px;padding:2px 8px;flex-shrink:0;}
+#cohbadge span{color:#3dffa0;}
 </style>
 </head>
 <body>
@@ -120,6 +128,11 @@ canvas.mc{width:100%;height:48px;display:block;}
     <button id="inject-btn" onclick="injectCells()">INJECT CELLS</button>
     <div id="inject-hint">SET COUNT &amp; TYPE, THEN INJECT</div>
     <div id="behav-badge"></div>
+    <div id="finfo">
+      FIELD &nbsp;<span id="fi_freq">—</span> Hz &nbsp;·&nbsp;
+      NODES <span id="fi_nodes">—</span> &nbsp;·&nbsp;
+      COH &nbsp;<span id="fi_coh">—</span>
+    </div>
   </div>
 
   <!-- METRICS -->
@@ -174,6 +187,7 @@ canvas.mc{width:100%;height:48px;display:block;}
       <button id="play-btn" onclick="togglePlay()">▶ START</button>
       <input type="range" id="tsl" min="0" max="1000" value="0" step="1" oninput="onScrub(this)">
       <span class="tlt" id="tdisp">0.00s / 3.00s</span>
+      <div id="cohbadge">COH <span id="cohval">—</span></div>
     </div>
     <div class="tlrow">
       <span class="tllbl">CELL DENSITY</span>
@@ -219,6 +233,15 @@ const BEHAVIOUR = {
 const CHART_COLORS = ['#3dffa0','#3ab8ff','#ffb83d','#ff6b6b'];
 const CHART_FILLS  = ['rgba(13,42,26,0.7)','rgba(10,26,42,0.7)','rgba(42,26,0,0.7)','rgba(42,10,10,0.7)'];
 
+// Pressure field (soundwave.py): p = Σ cos(k·dist − 2π·f·t + φ) / N
+// Pressure nodes (|p| < NODE_THRESH) = acoustic levitation trapping points.
+const PF_SCALE    = 8;    // downsample factor — scaled up with smoothing
+const NODE_THRESH = 0.13; // |p| below this → bright node highlight
+const WL_FACTOR   = 0.30; // wavelength = ring_radius * WL_FACTOR
+
+// Per-actuator hue (green-cyan family, subtly varied per transducer)
+const ACT_HUES = [155,162,148,170,140,160,153,165,145,158];
+
 // ── state ─────────────────────────────────────────────────────────────────────
 let cellCount  = 30;
 let cellType   = 'standard';
@@ -243,6 +266,8 @@ let prevFire   = new Int32Array(NUM_ACT);
 let stars      = null;
 let inSeed     = 1337;
 let outSeed    = 7331;
+let pfCanvas   = null;
+let pfCtx      = null;
 
 // ── canvas ────────────────────────────────────────────────────────────────────
 let CV, CX, CW, CH;
@@ -256,6 +281,7 @@ function sizeCanvas() {
   const p = document.getElementById('sp');
   CW = p.clientWidth; CH = p.clientHeight;
   CV.width = CW; CV.height = CH;
+  pfCanvas = null; // invalidate offscreen heatmap canvas
 }
 
 // ── seeded RNG ────────────────────────────────────────────────────────────────
@@ -547,10 +573,13 @@ function initActs(){
 function renderActPanel(){
   const el=document.getElementById('alist'); el.innerHTML='';
   acts.forEach((a,i)=>{
+    const hue=ACT_HUES[i];
     const d=document.createElement('div'); d.className='arow';
-    d.innerHTML=`<div class="albl">ACT-${String(i+1).padStart(2,'0')} <span class="aval" id="av${i}">${a.phase}° ${a.freq.toFixed(1)}Hz</span></div>`+
+    d.innerHTML=
+      `<div class="albl"><span style="color:hsl(${hue},80%,55%);letter-spacing:1px">ACT-${String(i+1).padStart(2,'0')}</span> <span class="aval" id="av${i}">${a.phase}° ${a.freq.toFixed(1)}Hz</span></div>`+
       `<input type="range" min="0" max="360" value="${a.phase}" step="1" oninput="upAct(${i},'phase',+this.value)">`+
-      `<input type="range" min="0.1" max="10"  value="${a.freq}"  step="0.1" oninput="upAct(${i},'freq',+this.value)">`;
+      `<input type="range" min="0.1" max="10"  value="${a.freq}"  step="0.1" oninput="upAct(${i},'freq',+this.value)">`+
+      `<canvas class="osc" id="osc${i}" width="120" height="20"></canvas>`;
     el.appendChild(d);
   });
 }
@@ -732,6 +761,139 @@ function setCount(n){
   document.getElementById('ccv').textContent=cellCount;
 }
 
+// ── pressure field heatmap (soundwave.py → JS) ────────────────────────────────
+// p(x,y,t) = (1/N) · Σᵢ cos(kᵢ·dist − 2π·fᵢ·t + φᵢ)
+// Bright cyan-white = nodes (trapping points), teal = constructive, dark = rarefaction.
+// Only called after actuators start (same gate as actuator ring draw).
+function computePressureField(cx, cy, ar) {
+  if (!pfCanvas) { pfCanvas=document.createElement('canvas'); pfCtx=pfCanvas.getContext('2d'); }
+  const W=Math.ceil(CW/PF_SCALE), H=Math.ceil(CH/PF_SCALE);
+  if (pfCanvas.width!==W||pfCanvas.height!==H){ pfCanvas.width=W; pfCanvas.height=H; }
+
+  const txA=new Float32Array(NUM_ACT), tyA=new Float32Array(NUM_ACT);
+  const kA =new Float32Array(NUM_ACT), phA=new Float32Array(NUM_ACT);
+  const baseWL=(ar/PF_SCALE)*WL_FACTOR;
+  for(let i=0;i<NUM_ACT;i++){
+    txA[i]=(cx+actPos[i].ax*ar)/PF_SCALE;
+    tyA[i]=(cy+actPos[i].ay*ar)/PF_SCALE;
+    kA[i] =(2*Math.PI)/(baseWL/(0.5+acts[i].freq*0.30));
+    phA[i]=-(2*Math.PI)*acts[i].freq*tick*0.12 + acts[i].phase*(Math.PI/180);
+  }
+
+  const img=pfCtx.createImageData(W,H); const d=img.data; const invN=1/NUM_ACT;
+  for(let py=0;py<H;py++){
+    for(let px=0;px<W;px++){
+      let p=0;
+      for(let i=0;i<NUM_ACT;i++){
+        const dx=px-txA[i], dy=py-tyA[i];
+        p+=Math.cos(kA[i]*Math.sqrt(dx*dx+dy*dy)+phA[i]);
+      }
+      p*=invN;
+      const idx=(py*W+px)*4, ap=p<0?-p:p;
+      if(ap<NODE_THRESH){
+        const nf=1-ap/NODE_THRESH;
+        d[idx]=Math.round(70+nf*170); d[idx+1]=Math.round(210+nf*45);
+        d[idx+2]=Math.round(170+nf*85); d[idx+3]=Math.round(45+nf*200);
+      } else if(p>0){
+        d[idx]=Math.round(4+p*18); d[idx+1]=Math.round(65+p*155);
+        d[idx+2]=Math.round(55+p*90); d[idx+3]=Math.round(20+p*160);
+      } else {
+        d[idx]=Math.round(ap*12); d[idx+1]=Math.round(ap*5);
+        d[idx+2]=Math.round(8+ap*55); d[idx+3]=Math.round(ap*90);
+      }
+    }
+  }
+  pfCtx.putImageData(img,0,0);
+}
+
+function drawPressureField(cx, cy, ar) {
+  computePressureField(cx,cy,ar);
+  CX.save();
+  CX.globalAlpha=0.35;
+  CX.imageSmoothingEnabled=true; CX.imageSmoothingQuality='high';
+  CX.drawImage(pfCanvas,0,0,CW,CH);
+  CX.restore();
+}
+
+// ── cluster corona glow ───────────────────────────────────────────────────────
+function drawClusterGlow(cx, cy, sc2) {
+  if (!cells.length) return;
+  let maxR=0;
+  cells.forEach(c=>{ const d=Math.hypot(c.x,c.y)*sc2; if(d>maxR) maxR=d; });
+  maxR=Math.max(sc2*1.2, maxR);
+  const pulse=0.72+0.28*Math.sin(tick*2.9);
+  const glow=CX.createRadialGradient(cx,cy,maxR*0.2,cx,cy,maxR*2.8);
+  glow.addColorStop(0,  `rgba(50,255,160,${(0.13*pulse).toFixed(3)})`);
+  glow.addColorStop(0.3,`rgba(25,180,110,${(0.06*pulse).toFixed(3)})`);
+  glow.addColorStop(0.7,`rgba(8,60,45,${(0.02*pulse).toFixed(3)})`);
+  glow.addColorStop(1,  'rgba(0,0,0,0)');
+  CX.beginPath(); CX.arc(cx,cy,maxR*2.8,0,Math.PI*2); CX.fillStyle=glow; CX.fill();
+  const rp=0.5+0.5*Math.abs(Math.sin(tick*3.6));
+  CX.beginPath(); CX.arc(cx,cy,maxR*1.08,0,Math.PI*2);
+  CX.strokeStyle=`rgba(61,255,160,${(0.08*rp).toFixed(3)})`; CX.lineWidth=1.5; CX.stroke();
+}
+
+// ── directional beams from actuators toward centre ────────────────────────────
+function drawTransducerBeams(cx, cy, ar) {
+  actPos.forEach((ap,i)=>{
+    const ax=cx+ap.ax*ar, ay=cy+ap.ay*ar;
+    const wave=0.5+0.5*Math.sin(tick*acts[i].freq+acts[i].phase*Math.PI/180);
+    const hue=ACT_HUES[i];
+    const grad=CX.createLinearGradient(ax,ay,cx,cy);
+    grad.addColorStop(0,  `hsla(${hue},85%,60%,${(0.07+wave*0.09).toFixed(3)})`);
+    grad.addColorStop(0.6,`hsla(${hue},75%,55%,${(0.03+wave*0.04).toFixed(3)})`);
+    grad.addColorStop(1,  `hsla(${hue},65%,50%,0.01)`);
+    CX.beginPath(); CX.moveTo(ax,ay); CX.lineTo(cx,cy);
+    CX.strokeStyle=grad; CX.lineWidth=0.5+wave*1.0; CX.stroke();
+  });
+}
+
+// ── acoustic trap crosshair ───────────────────────────────────────────────────
+function drawTrapMarker(cx, cy) {
+  const sz=7, pulse=0.55+0.45*Math.sin(tick*4.1);
+  CX.strokeStyle=`rgba(61,255,160,${(0.60*pulse).toFixed(3)})`; CX.lineWidth=1;
+  CX.beginPath(); CX.moveTo(cx-sz,cy); CX.lineTo(cx+sz,cy);
+  CX.moveTo(cx,cy-sz); CX.lineTo(cx,cy+sz); CX.stroke();
+  CX.beginPath(); CX.arc(cx,cy,sz*0.55,0,Math.PI*2);
+  CX.strokeStyle=`rgba(61,255,160,${(0.35*pulse).toFixed(3)})`; CX.stroke();
+}
+
+// ── mini oscilloscopes ────────────────────────────────────────────────────────
+function drawOscilloscopes() {
+  acts.forEach((a,i)=>{
+    const cv=document.getElementById('osc'+i); if(!cv) return;
+    const W=cv.offsetWidth||120, H=20;
+    cv.width=W; cv.height=H;
+    const ctx=cv.getContext('2d');
+    ctx.fillStyle='#020a06'; ctx.fillRect(0,0,W,H);
+    ctx.strokeStyle='#0d2218'; ctx.lineWidth=0.5;
+    ctx.beginPath(); ctx.moveTo(0,H/2); ctx.lineTo(W,H/2); ctx.stroke();
+    ctx.strokeStyle=`hsl(${ACT_HUES[i]},90%,60%)`; ctx.lineWidth=1.2;
+    ctx.beginPath();
+    for(let x=0;x<W;x++){
+      const yy=H/2-Math.sin(tick*a.freq*0.5+(x/W)*Math.PI*4+a.phase*Math.PI/180)*(H/2-2.5);
+      x===0?ctx.moveTo(x,yy):ctx.lineTo(x,yy);
+    }
+    ctx.stroke();
+    const curY=H/2-Math.sin(tick*a.freq*0.5+Math.PI*4+a.phase*Math.PI/180)*(H/2-2.5);
+    ctx.beginPath(); ctx.arc(W-3,curY,2,0,Math.PI*2);
+    ctx.fillStyle=`hsl(${ACT_HUES[i]},100%,75%)`; ctx.fill();
+  });
+}
+
+// ── field info overlay ────────────────────────────────────────────────────────
+function updateFieldInfo() {
+  const el=document.getElementById('finfo'); if(!el) return;
+  const avgFreq=acts.reduce((s,a)=>s+a.freq,0)/NUM_ACT;
+  const phases=acts.map(a=>a.phase);
+  const coh=Math.max(0,1-(Math.max(...phases)-Math.min(...phases))/360);
+  const nodes=Math.round(avgFreq*2.4+1);
+  document.getElementById('fi_freq').textContent=avgFreq.toFixed(1);
+  document.getElementById('fi_nodes').textContent=nodes;
+  document.getElementById('fi_coh').textContent=(coh*100).toFixed(0)+'%';
+  document.getElementById('cohval').textContent=(coh*100).toFixed(0)+'%';
+}
+
 // ── metric charts ─────────────────────────────────────────────────────────────
 function drawChart(id,data,lc,fc){
   const cv=document.getElementById(id); if(!cv||data.length<2) return;
@@ -800,28 +962,42 @@ function loop(ts){
   });
 
   const ar=Math.min(CW,CH)*0.37;
+  const actuatorsActive = injected && !cells.every(c=>c.floating);
 
-  // actuator ring (only draw when not floating)
-  if(injected && !cells.every(c=>c.floating)){
+  // ── pressure field heatmap — only once actuators start emitting ──
+  if(actuatorsActive){
+    drawPressureField(cx,cy,ar);
+    drawTransducerBeams(cx,cy,ar);
+    drawClusterGlow(cx,cy,sc2);
+    document.getElementById('finfo').style.display='block';
+  }
+
+  // actuator ring
+  if(actuatorsActive){
     actPos.forEach((ap,i)=>{
       const a=acts[i];
       const ax=cx+ap.ax*ar; const ay=cy+ap.ay*ar;
       const wave=Math.sin(tick*a.freq+a.phase*Math.PI/180);
+      const hue=ACT_HUES[i];
       const fire=Math.floor(tick*a.freq*2);
       if(fire!==prevFire[i]) emitWave(i);
       prevFire[i]=fire;
-      CX.beginPath(); CX.moveTo(ax,ay); CX.lineTo(cx,cy);
-      CX.strokeStyle='rgba(20,70,40,0.10)'; CX.lineWidth=0.5; CX.stroke();
-      CX.beginPath(); CX.arc(ax,ay,6+wave*3,0,Math.PI*2);
-      CX.fillStyle=`rgba(20,${Math.round(90+wave*110)},50,${0.28+wave*0.28})`;
-      CX.strokeStyle=`rgba(61,255,160,${(0.28+wave*0.28)*0.5})`;
-      CX.lineWidth=1.4; CX.fill(); CX.stroke();
+      // expanding pulse ring
       const pr=(tick*a.freq)%1;
       if(pr<0.5){
         CX.beginPath(); CX.arc(ax,ay,6+pr*ar*0.38,0,Math.PI*2);
-        CX.strokeStyle=`rgba(61,255,160,${(0.5-pr)*0.25})`; CX.lineWidth=1; CX.stroke();
+        CX.strokeStyle=`hsla(${hue},90%,65%,${((0.5-pr)*0.28).toFixed(3)})`; CX.lineWidth=1.2; CX.stroke();
       }
-      CX.fillStyle='rgba(40,110,65,0.5)'; CX.font='7px Courier New'; CX.fillText('A'+(i+1),ax-5,ay+13);
+      // node body with gradient
+      const nodeR=6+wave*3;
+      const ng=CX.createRadialGradient(ax-nodeR*0.3,ay-nodeR*0.3,0,ax,ay,nodeR);
+      ng.addColorStop(0,`hsla(${hue},85%,${Math.round(50+wave*20)}%,${0.5+wave*0.3})`);
+      ng.addColorStop(1,`hsla(${hue},70%,20%,${0.2+wave*0.1})`);
+      CX.beginPath(); CX.arc(ax,ay,nodeR,0,Math.PI*2);
+      CX.fillStyle=ng;
+      CX.strokeStyle=`hsla(${hue},100%,70%,${(0.28+wave*0.28)*0.55})`;
+      CX.lineWidth=1.4; CX.fill(); CX.stroke();
+      CX.fillStyle=`hsla(${hue},70%,60%,0.60)`; CX.font='7px Courier New'; CX.fillText('A'+(i+1),ax-5,ay+13);
     });
   }
 
@@ -866,6 +1042,9 @@ function loop(ts){
   cells.forEach(c=>c.update(dt,simTime/DURATION));
   cells.slice().sort((a,b)=>a.z-b.z).forEach(c=>c.draw(CX,cx,cy,sc2));
 
+  // acoustic trap crosshair
+  if(actuatorsActive) drawTrapMarker(cx,cy);
+
   // metrics
   if(frame%10===0 && cells.length){
     const t2=simTime/DURATION;
@@ -884,6 +1063,12 @@ function loop(ts){
       metHist[i].push(v); if(metHist[i].length>100) metHist[i].shift();
       drawChart('mc'+i,metHist[i],CHART_COLORS[i],CHART_FILLS[i]);
     });
+  }
+
+  // oscilloscopes + field info (every 8 frames)
+  if(frame%8===0){
+    drawOscilloscopes();
+    if(actuatorsActive) updateFieldInfo();
   }
 }
 
