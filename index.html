@@ -10,7 +10,7 @@ html,body{width:100%;height:100%;overflow:hidden;background:#050a0f;}
   width:100vw;height:100vh;
   display:grid;
   grid-template-columns:152px 1fr 218px 152px 196px;
-  grid-template-rows:1fr 110px;
+  grid-template-rows:1fr 120px;
   background:#050a0f;
   color:#7ecfaa;
   font-family:'Courier New',monospace;
@@ -24,8 +24,9 @@ html,body{width:100%;height:100%;overflow:hidden;background:#050a0f;}
 #ap{grid-column:5;grid-row:1;background:#040a0d;border-right:none;overflow-y:auto;padding:9px;}
 #tp{grid-column:1/-1;grid-row:2;background:#040a0d;border-top:1px solid #1a3a2a;padding:9px 16px;display:flex;flex-direction:column;gap:6px;}
 #sc{display:block;}
-.copt{display:flex;align-items:center;gap:7px;padding:7px 8px;margin-bottom:5px;border:1px solid #1a3a2a;border-radius:3px;cursor:grab;font-size:11px;color:#5abf8f;background:#081210;user-select:none;}
-.copt:hover{border-color:#2a6a4a;}
+.panel-inner{padding:0;}
+.copt{display:flex;align-items:center;gap:7px;padding:7px 8px;margin-bottom:5px;border:1px solid #1a3a2a;border-radius:3px;cursor:pointer;font-size:11px;color:#5abf8f;background:#081210;user-select:none;}
+.copt:hover,.copt.active{border-color:#3dffa0;color:#3dffa0;background:#0d2a1a;}
 .cico{width:22px;height:22px;flex-shrink:0;}
 .sopt{padding:7px 8px;margin-bottom:5px;border:1px solid #1a3a2a;border-radius:3px;cursor:pointer;font-size:11px;color:#5abf8f;background:#081210;text-align:center;}
 .sopt:hover{border-color:#2a6a4a;}
@@ -37,25 +38,37 @@ input[type=range]{width:100%;height:3px;margin:3px 0;-webkit-appearance:none;bac
 input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:10px;height:10px;border-radius:50%;background:#3dffa0;cursor:pointer;}
 .bup{width:100%;padding:5px;font-size:8px;letter-spacing:1px;background:transparent;border:1px dashed #2a5a3a;color:#3a7a5a;border-radius:3px;cursor:pointer;margin-top:6px;font-family:'Courier New',monospace;}
 .bup:hover{border-color:#3dffa0;color:#3dffa0;}
-#stbar{position:absolute;top:8px;left:50%;transform:translateX(-50%);font-size:8.5px;letter-spacing:1.5px;color:#3a6a4a;background:rgba(5,10,15,0.88);padding:4px 12px;border:1px solid #1a3a2a;border-radius:3px;white-space:nowrap;pointer-events:none;}
-#dh{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);text-align:center;pointer-events:none;}
-#dh p{font-size:10px;color:#1a4a2a;letter-spacing:2px;line-height:1.9;}
-#mpbar{position:absolute;bottom:8px;left:8px;right:8px;font-size:8px;color:#2a6a4a;letter-spacing:1px;pointer-events:none;display:none;}
-.pbg{height:2px;background:#1a3a2a;border-radius:1px;margin-top:4px;}
-.pf{height:2px;background:#3dffa0;border-radius:1px;}
+#stbar{position:absolute;top:8px;left:50%;transform:translateX(-50%);font-size:8.5px;letter-spacing:1.5px;color:#3a6a4a;background:rgba(5,10,15,0.88);padding:4px 12px;border:1px solid #1a3a2a;border-radius:3px;white-space:nowrap;pointer-events:none;z-index:2;}
+#inject-btn{
+  position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);
+  padding:10px 22px;font-size:10px;letter-spacing:2px;
+  background:transparent;border:1px solid #2a6a4a;color:#3dffa0;
+  border-radius:3px;cursor:pointer;font-family:'Courier New',monospace;
+  z-index:2;transition:all 0.2s;
+}
+#inject-btn:hover{border-color:#3dffa0;background:rgba(61,255,160,0.06);}
+#inject-hint{position:absolute;top:calc(50% + 40px);left:50%;transform:translateX(-50%);font-size:8px;color:#1a4a2a;letter-spacing:2px;pointer-events:none;z-index:2;text-align:center;}
+
+/* timeline */
 .tlrow{display:flex;align-items:center;gap:10px;}
 .tllbl{font-size:8.5px;color:#3a7a5a;letter-spacing:1px;min-width:70px;}
-#tsl{flex:1;height:4px;-webkit-appearance:none;background:#1a3a2a;border-radius:2px;outline:none;}
+#tsl{flex:1;height:5px;-webkit-appearance:none;border-radius:3px;outline:none;cursor:pointer;background:#1a3a2a;}
 #tsl::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:#3dffa0;cursor:pointer;border:2px solid #050a0f;}
-.tlt{font-size:11px;color:#3dffa0;min-width:70px;text-align:right;}
-.gbw{display:flex;gap:1px;align-items:flex-end;height:30px;flex:1;}
+.tlt{font-size:11px;color:#3dffa0;min-width:80px;text-align:right;}
+#play-btn{padding:3px 10px;font-size:8px;letter-spacing:1px;background:transparent;border:1px solid #2a5a3a;color:#3dffa0;border-radius:2px;cursor:pointer;font-family:'Courier New',monospace;white-space:nowrap;}
+#play-btn:hover{border-color:#3dffa0;}
+.gbw{display:flex;gap:1px;align-items:flex-end;height:24px;flex:1;}
 .gb{flex:1;background:#1a3a2a;border-radius:1px;min-height:2px;}
+
+/* behaviour badge */
+#behav-badge{position:absolute;bottom:36px;left:50%;transform:translateX(-50%);font-size:8px;letter-spacing:1.5px;padding:3px 10px;border-radius:3px;pointer-events:none;z-index:2;opacity:0;transition:opacity 0.4s;}
+
 .mch{margin-bottom:10px;}
 .mhd{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:3px;}
 .mname{font-size:8px;letter-spacing:1px;color:#3a7a5a;}
 .mval{font-size:12px;color:#3dffa0;font-weight:bold;}
 .munit{font-size:7.5px;color:#2a5a3a;}
-canvas.mc{width:100%;height:52px;display:block;}
+canvas.mc{width:100%;height:48px;display:block;}
 .cnt-row{display:flex;align-items:center;gap:5px;margin:8px 0;padding:6px 8px;background:#081210;border:1px solid #1a3a2a;border-radius:3px;}
 .cnt-lbl{font-size:8px;color:#3a7a5a;letter-spacing:1px;flex:1;}
 .cnt-val{font-size:13px;color:#3dffa0;min-width:30px;text-align:center;font-weight:bold;}
@@ -68,10 +81,11 @@ canvas.mc{width:100%;height:52px;display:block;}
 </head>
 <body>
 <div id="wrap">
+  <!-- LEFT: injection panel -->
   <div class="panel" id="lp">
-    <div class="ptitle">Input Cells</div>
+    <div class="ptitle">Injection</div>
     <div class="cnt-row">
-      <span class="cnt-lbl">Count</span>
+      <span class="cnt-lbl">Cells</span>
       <button class="cnt-btn" onclick="changeCells(-10)">-</button>
       <span class="cnt-val" id="ccv">30</span>
       <button class="cnt-btn" onclick="changeCells(10)">+</button>
@@ -83,30 +97,34 @@ canvas.mc{width:100%;height:52px;display:block;}
       <button class="qbtn" onclick="setCount(50)">50</button>
       <button class="qbtn" onclick="setCount(100)">100</button>
     </div>
-    <div class="copt" draggable="true" data-type="sphere">
-      <svg class="cico" viewBox="0 0 22 22"><circle cx="11" cy="11" r="8" fill="none" stroke="#3dffa0" stroke-width="1.2"/><ellipse cx="11" cy="11" rx="8" ry="3.5" fill="none" stroke="#2a7a5a" stroke-width="0.8"/></svg>Sphere
+    <div style="margin-top:6px;margin-bottom:6px;border-top:1px solid #1a3a2a;padding-top:8px;">
+      <div class="ptitle" style="margin-bottom:6px;">Cell Type</div>
+      <div class="copt active" data-ctype="standard" onclick="setCellType('standard',this)">
+        <svg class="cico" viewBox="0 0 22 22"><circle cx="11" cy="11" r="7" fill="none" stroke="#3dffa0" stroke-width="1.2"/><circle cx="11" cy="11" r="3" fill="#2a7a5a"/></svg>Standard
+      </div>
+      <div class="copt" data-ctype="aggressive" onclick="setCellType('aggressive',this)">
+        <svg class="cico" viewBox="0 0 22 22"><polygon points="11,2 20,18 2,18" fill="none" stroke="#ff6b6b" stroke-width="1.2"/><circle cx="11" cy="13" r="2.5" fill="#aa3a3a"/></svg>Repulsive
+      </div>
+      <div class="copt" data-ctype="sticky" onclick="setCellType('sticky',this)">
+        <svg class="cico" viewBox="0 0 22 22"><circle cx="11" cy="11" r="7" fill="none" stroke="#ffb83d" stroke-width="1.2"/><circle cx="11" cy="11" r="4" fill="none" stroke="#ffb83d" stroke-width="0.8" stroke-dasharray="2,2"/></svg>Adhesive
+      </div>
     </div>
-    <div class="copt" draggable="true" data-type="star">
-      <svg class="cico" viewBox="0 0 22 22"><polygon points="11,2 13.5,8.5 20,8.5 14.5,13 16.5,20 11,16 5.5,20 7.5,13 2,8.5 8.5,8.5" fill="none" stroke="#3dffa0" stroke-width="1.2"/></svg>Star
-    </div>
-    <div class="copt" draggable="true" data-type="cube">
-      <svg class="cico" viewBox="0 0 22 22"><rect x="4" y="7" width="10" height="10" fill="none" stroke="#3dffa0" stroke-width="1.2"/><polyline points="4,7 9,2 19,2 19,12 14,17" fill="none" stroke="#3dffa0" stroke-width="1.2"/></svg>Cube
-    </div>
-    <div class="copt" draggable="true" data-type="pyramid">
-      <svg class="cico" viewBox="0 0 22 22"><polygon points="11,2 20,18 2,18" fill="none" stroke="#3dffa0" stroke-width="1.2"/></svg>Pyramid
-    </div>
-    <button class="bup">+ Upload</button>
+    <button class="bup" id="inject-trigger" onclick="injectCells()">► INJECT</button>
+    <button class="bup" onclick="resetSim()" style="margin-top:4px;border-color:#4a1a1a;color:#7a3a3a;">✕ RESET</button>
   </div>
 
+  <!-- CENTRE: simulation canvas -->
   <div id="sp">
     <canvas id="sc"></canvas>
     <div id="stbar">ZERO-G CELL SIMULATOR — READY</div>
-    <div id="dh"><p>DRAG A CELL TYPE<br>INTO THIS SPACE</p></div>
-    <div id="mpbar"><span id="mptext">MORPHING</span><div class="pbg"><div class="pf" id="mpfill" style="width:0%"></div></div></div>
+    <button id="inject-btn" onclick="injectCells()">INJECT CELLS</button>
+    <div id="inject-hint">SET COUNT &amp; TYPE, THEN INJECT</div>
+    <div id="behav-badge"></div>
   </div>
 
+  <!-- METRICS -->
   <div id="gp">
-    <div class="ptitle">Metrics over time</div>
+    <div class="ptitle">Metrics</div>
     <div class="mch">
       <div class="mhd"><span class="mname">CELL VOLUME</span><span><span class="mval" id="mv0">—</span> <span class="munit">μm³</span></span></div>
       <canvas class="mc" id="mc0"></canvas>
@@ -125,6 +143,7 @@ canvas.mc{width:100%;height:52px;display:block;}
     </div>
   </div>
 
+  <!-- OUTPUT SHAPES -->
   <div class="panel" id="rp">
     <div class="ptitle">Output Shape</div>
     <div class="sopt active" onclick="selectShape('sphere',this)">
@@ -142,19 +161,22 @@ canvas.mc{width:100%;height:52px;display:block;}
     <button class="bup">+ Upload</button>
   </div>
 
+  <!-- ACTUATORS -->
   <div id="ap">
     <div class="ptitle">Actuators</div>
     <div id="alist"></div>
   </div>
 
+  <!-- TIMELINE -->
   <div id="tp">
     <div class="tlrow">
-      <span class="tllbl">TIME AXIS</span>
-      <input type="range" id="tsl" min="0" max="365" value="0" step="1" oninput="onTime(this)">
-      <span class="tlt" id="tdisp">Day 0</span>
+      <span class="tllbl">ACTUATORS</span>
+      <button id="play-btn" onclick="togglePlay()">▶ START</button>
+      <input type="range" id="tsl" min="0" max="1000" value="0" step="1" oninput="onScrub(this)">
+      <span class="tlt" id="tdisp">0.00s / 3.00s</span>
     </div>
     <div class="tlrow">
-      <span class="tllbl">CELL VOLUME</span>
+      <span class="tllbl">CELL DENSITY</span>
       <div class="gbw" id="gbars"></div>
       <span class="tlt" id="mpct">0%</span>
     </div>
@@ -162,656 +184,712 @@ canvas.mc{width:100%;height:52px;display:block;}
 </div>
 
 <script>
-// ─── constants ────────────────────────────────────────────────────────────────
-const NUM_ACT = 10;
-const MAX_PP  = 500;
-const MONTHS  = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+// ── constants ─────────────────────────────────────────────────────────────────
+const NUM_ACT  = 10;
+const MAX_PP   = 600;
+const DURATION = 3.0; // seconds
 
 const SHAPE_PARAMS = {
-  sphere:   {sph:1.000, vol:4.19,  area:12.57},
-  cube:     {sph:0.806, vol:4.10,  area:15.36},
-  cylinder: {sph:0.874, vol:4.02,  area:14.07},
-  torus:    {sph:0.683, vol:3.55,  area:17.74},
-  star:     {sph:0.720, vol:3.80,  area:16.20},
-  pyramid:  {sph:0.671, vol:3.35,  area:18.10}
+  sphere:   {sph:1.000,vol:4.19,area:12.57},
+  cube:     {sph:0.806,vol:4.10,area:15.36},
+  cylinder: {sph:0.874,vol:4.02,area:14.07},
+  torus:    {sph:0.683,vol:3.55,area:17.74}
 };
 
 const ACT_PRESETS = {
-  sphere:   {ph:[0,36,72,108,144,180,216,252,288,324], fr:[1,1,1,1,1,1,1,1,1,1]},
-  cube:     {ph:[0,45,90,135,0,45,90,135,180,225],     fr:[2,2,2,2,2,2,2,2,2,2]},
-  cylinder: {ph:[0,0,90,90,180,180,270,270,45,135],    fr:[1.5,1.5,3,3,1.5,1.5,3,3,2,2]},
-  torus:    {ph:[0,60,120,180,240,300,30,90,150,210],  fr:[4,4,4,4,4,4,2,2,2,2]}
+  sphere:   {ph:[0,36,72,108,144,180,216,252,288,324],  fr:[1,1,1,1,1,1,1,1,1,1]},
+  cube:     {ph:[0,45,90,135,0,45,90,135,180,225],      fr:[2,2,2,2,2,2,2,2,2,2]},
+  cylinder: {ph:[0,0,90,90,180,180,270,270,45,135],     fr:[1.5,1.5,3,3,1.5,1.5,3,3,2,2]},
+  torus:    {ph:[0,60,120,180,240,300,30,90,150,210],   fr:[4,4,4,4,4,4,2,2,2,2]}
 };
 
-// ─── state ────────────────────────────────────────────────────────────────────
-let cellCount    = 30;
-let cells        = [];
-let acts         = [];
-let actPos       = [];
-let ppPool       = [];
-let inputType    = null;
-let outputType   = 'sphere';
-let timeDay      = 0;
-let metHist      = [[],[],[],[]];
-let tick         = 0;
-let frame        = 0;
-let prevFire     = new Int32Array(NUM_ACT);
-let stars        = null;
-let inSeed       = 1337;
-let outSeed      = 7331;
+// Behaviour map: cellType + outputShape → special behaviour
+// 'burst'  = cells explode outward at t≈0.5 then reform
+// 'compact'= cells pack extremely tightly, gap=0
+// 'normal' = standard morph
+const BEHAVIOUR = {
+  'aggressive:sphere':   'burst',
+  'aggressive:torus':    'burst',
+  'sticky:cube':         'compact',
+  'sticky:cylinder':     'compact',
+  'aggressive:cube':     'burst',
+  'sticky:sphere':       'compact'
+};
 
-// ─── canvas ───────────────────────────────────────────────────────────────────
+const CHART_COLORS = ['#3dffa0','#3ab8ff','#ffb83d','#ff6b6b'];
+const CHART_FILLS  = ['rgba(13,42,26,0.7)','rgba(10,26,42,0.7)','rgba(42,26,0,0.7)','rgba(42,10,10,0.7)'];
+
+// ── state ─────────────────────────────────────────────────────────────────────
+let cellCount  = 30;
+let cellType   = 'standard';
+let cells      = [];
+let acts       = [];
+let actPos     = [];
+let ppPool     = [];
+let outputType = 'sphere';
+let behaviour  = 'normal';
+
+let simTime    = 0;       // 0..DURATION
+let playing    = false;
+let lastTS     = null;
+let injected   = false;
+let burstDone  = false;
+let burstParts = [];      // burst fragment particles
+
+let metHist    = [[],[],[],[]];
+let tick       = 0;
+let frame      = 0;
+let prevFire   = new Int32Array(NUM_ACT);
+let stars      = null;
+let inSeed     = 1337;
+let outSeed    = 7331;
+
+// ── canvas ────────────────────────────────────────────────────────────────────
 let CV, CX, CW, CH;
-
 function initCanvas() {
   CV = document.getElementById('sc');
   CX = CV.getContext('2d');
   sizeCanvas();
   window.addEventListener('resize', sizeCanvas);
 }
-
 function sizeCanvas() {
   const p = document.getElementById('sp');
-  CW = p.clientWidth;
-  CH = p.clientHeight;
-  CV.width  = CW;
-  CV.height = CH;
+  CW = p.clientWidth; CH = p.clientHeight;
+  CV.width = CW; CV.height = CH;
 }
 
-// ─── seeded RNG ───────────────────────────────────────────────────────────────
+// ── seeded RNG ────────────────────────────────────────────────────────────────
 function mkRnd(seed) {
-  let s = seed >>> 0 || 1;
-  return () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; };
+  let s = (seed >>> 0) || 1;
+  return () => { s = (Math.imul(s,1664525)+1013904223)>>>0; return s/4294967296; };
 }
 
-// ─── shape point generation ───────────────────────────────────────────────────
+// ── shape positions ───────────────────────────────────────────────────────────
 function shapePoints(shape, n, seed) {
   const rnd = mkRnd(seed);
   const pts = [];
+  const compact = (behaviour === 'compact');
+  const scale   = compact ? 0.55 : 1.0;  // pack tighter for compact mode
 
   if (shape === 'sphere') {
     for (let i = 0; i < n; i++) {
-      const phi   = Math.acos(-1 + (2 * i) / Math.max(n-1,1));
-      const theta = Math.sqrt(n * Math.PI) * phi;
-      const r     = 1.8 + rnd() * 0.15;
-      pts.push({ x: r*Math.sin(phi)*Math.cos(theta), y: r*Math.sin(phi)*Math.sin(theta), z: r*Math.cos(phi) });
+      const phi   = Math.acos(-1+(2*i)/Math.max(n-1,1));
+      const theta = Math.sqrt(n*Math.PI)*phi;
+      const r     = (compact ? 1.2 : 1.85) + rnd()*0.1;
+      pts.push({x:r*Math.sin(phi)*Math.cos(theta), y:r*Math.sin(phi)*Math.sin(theta), z:r*Math.cos(phi)});
     }
   } else if (shape === 'cube') {
     const side = Math.max(2, Math.ceil(Math.cbrt(n)));
-    outer: for (let xi = 0; xi < side; xi++)
-      for (let yi = 0; yi < side; yi++)
-        for (let zi = 0; zi < side; zi++) {
-          pts.push({ x:(xi/(side-1)-0.5)*3.4, y:(yi/(side-1)-0.5)*3.4, z:(zi/(side-1)-0.5)*3.4 });
-          if (pts.length >= n) break outer;
-        }
+    const sp   = compact ? 2.4 : 3.4;
+    outer: for (let xi=0;xi<side;xi++) for (let yi=0;yi<side;yi++) for (let zi=0;zi<side;zi++) {
+      pts.push({x:(xi/(side-1)-0.5)*sp, y:(yi/(side-1)-0.5)*sp, z:(zi/(side-1)-0.5)*sp});
+      if (pts.length>=n) break outer;
+    }
   } else if (shape === 'cylinder') {
-    const rings   = Math.max(2, Math.ceil(Math.sqrt(n / 3)));
-    const perRing = Math.ceil(n / rings);
-    outer2: for (let ri = 0; ri < rings; ri++) {
-      const yy = (ri / (rings-1) - 0.5) * 3.6;
-      for (let ii = 0; ii < perRing; ii++) {
-        const a = (ii / perRing) * Math.PI * 2;
-        pts.push({ x: Math.cos(a)*1.8, y: yy, z: Math.sin(a)*1.8 });
-        if (pts.length >= n) break outer2;
+    const rings   = Math.max(2, Math.ceil(Math.sqrt(n/3)));
+    const perRing = Math.ceil(n/rings);
+    const rr      = compact ? 1.3 : 1.8;
+    const hh      = compact ? 2.5 : 3.6;
+    outer2: for (let ri=0;ri<rings;ri++) {
+      const yy = (ri/(rings-1)-0.5)*hh;
+      for (let ii=0;ii<perRing;ii++) {
+        const a = (ii/perRing)*Math.PI*2;
+        pts.push({x:Math.cos(a)*rr, y:yy, z:Math.sin(a)*rr});
+        if (pts.length>=n) break outer2;
       }
     }
   } else if (shape === 'torus') {
-    for (let i = 0; i < n; i++) {
-      const u = (i / n) * Math.PI * 2;
-      const v = ((i * 7) % n / n) * Math.PI * 2;
-      pts.push({ x:(1.7+0.6*Math.cos(v))*Math.cos(u), y:(1.7+0.6*Math.cos(v))*Math.sin(u), z:0.6*Math.sin(v) });
+    for (let i=0;i<n;i++) {
+      const u  = (i/n)*Math.PI*2;
+      const v  = ((i*7)%n/n)*Math.PI*2;
+      const R  = compact ? 1.2 : 1.7;
+      const r2 = compact ? 0.42 : 0.62;
+      pts.push({x:(R+r2*Math.cos(v))*Math.cos(u), y:(R+r2*Math.cos(v))*Math.sin(u), z:r2*Math.sin(v)});
     }
-  } else if (shape === 'star') {
-    for (let i = 0; i < n; i++) {
-      const phi   = Math.acos(-1 + (2 * i) / Math.max(n-1,1));
-      const theta = Math.sqrt(n * Math.PI) * phi;
-      const spk   = 1.8 + Math.abs(Math.sin(phi*5) * Math.cos(theta*5)) * 1.1;
-      pts.push({ x:spk*Math.sin(phi)*Math.cos(theta), y:spk*Math.sin(phi)*Math.sin(theta), z:spk*Math.cos(phi) });
-    }
-  } else if (shape === 'pyramid') {
-    const base = Math.ceil(Math.sqrt(n * 0.85));
-    outer3: for (let ii = 0; ii < base; ii++)
-      for (let jj = 0; jj < base; jj++) {
-        pts.push({ x:(ii/(base-1||1)-0.5)*3.2, y:-1.5, z:(jj/(base-1||1)-0.5)*3.2 });
-        if (pts.length >= n) break outer3;
-      }
-    while (pts.length < n) pts.push({ x:(rnd()-.5)*0.4, y:-1.5+pts.length*0.04, z:(rnd()-.5)*0.4 });
   }
-
-  while (pts.length < n) pts.push({ x:(rnd()-.5)*3, y:(rnd()-.5)*3, z:(rnd()-.5)*3 });
-  return pts.slice(0, n);
+  while (pts.length<n) pts.push({x:(rnd()-.5)*2.5, y:(rnd()-.5)*2.5, z:(rnd()-.5)*2.5});
+  return pts.slice(0,n);
 }
 
-// ─── BioCell ──────────────────────────────────────────────────────────────────
+// ── BioCell ───────────────────────────────────────────────────────────────────
 class BioCell {
-  constructor(startX, startY, startZ, idx) {
-    this.x  = startX; this.y  = startY; this.z  = startZ;
-    this.tx = startX; this.ty = startY; this.tz = startZ;
-    this.vx = (Math.random()-.5)*0.004;
-    this.vy = (Math.random()-.5)*0.004;
+  constructor(idx, ctype) {
+    // start scattered randomly in a cloud
+    const r   = 0.3 + Math.random()*0.5;
+    const phi = Math.random()*Math.PI;
+    const th  = Math.random()*Math.PI*2;
+    this.x  = r*Math.sin(phi)*Math.cos(th);
+    this.y  = r*Math.sin(phi)*Math.sin(th);
+    this.z  = r*Math.cos(phi);
+    this.tx = this.x; this.ty = this.y; this.tz = this.z;
+
+    // gentle random drift velocity (floating)
+    this.dvx = (Math.random()-.5)*0.006;
+    this.dvy = (Math.random()-.5)*0.006;
+    this.dvz = (Math.random()-.5)*0.004;
+
     this.wobble      = Math.random()*Math.PI*2;
-    this.wobbleSpeed = 0.25 + Math.random()*0.35;
-    this.radius      = 0.18 + Math.random()*0.07;
+    this.wobbleSpeed = 0.22+Math.random()*0.3;
+    this.radius      = 0.17+Math.random()*0.07;
     this.nucleusAng  = Math.random()*Math.PI*2;
     this.pulsePhase  = Math.random()*Math.PI*2;
-    this.pulseSpeed  = 0.8 + Math.random()*0.6;
+    this.pulseSpeed  = 0.7+Math.random()*0.6;
+    this.ctype       = ctype;
+    this.floating    = true;  // before actuators start
+    this.burstVx = 0; this.burstVy = 0; this.burstVz = 0;
+    this.bursting = false;
 
-    // organelles: safe counts
-    const nOrg = 3 + Math.floor(Math.random()*3);
-    this.orgs = Array.from({length: nOrg}, () => ({
+    const nOrg = 3+Math.floor(Math.random()*3);
+    this.orgs = Array.from({length:nOrg}, ()=>({
       angle: Math.random()*Math.PI*2,
-      dist:  0.28 + Math.random()*0.28,
-      size:  0.07 + Math.random()*0.06,   // guaranteed > 0
-      speed: 0.01 + Math.random()*0.015,
-      isMito: Math.random() > 0.5
+      dist:  0.28+Math.random()*0.26,
+      size:  Math.max(0.07, 0.07+Math.random()*0.06),
+      speed: 0.01+Math.random()*0.015,
+      isMito: Math.random()>0.5
     }));
 
-    // safe clamped colours
-    const cl = (v) => Math.max(0, Math.min(255, Math.round(v)));
-    const g  = 130 + Math.floor(Math.random()*90);  // 130–219
-    const b  = 60  + Math.floor(Math.random()*40);  // 60–99
-    const nr = 80  + Math.floor(Math.random()*60);  // 80–139
-    this.col = {
-      cyto:      `rgba(8,${cl(g-40)},${cl(b-20)},0.48)`,
-      membrane:  `rgba(20,${cl(g)},${cl(b)},0.88)`,
-      membFaint: `rgba(20,${cl(g)},${cl(b)},0.30)`,
-      nucleus:   `rgba(${cl(nr)},${cl(g+20)},${cl(b+30)},0.92)`,
-      nucFaint:  `rgba(${cl(nr)},${cl(g+20)},${cl(b+30)},0.45)`,
-      mito:      `rgba(${cl(nr-20)},${cl(g+10)},${cl(b)},0.65)`,
-      mitoStr:   `rgba(${cl(nr-20)},${cl(g+10)},${cl(b)},0.90)`,
-      mitoCrist: `rgba(${cl(nr-20)},${cl(g+10)},${cl(b)},0.35)`,
-      vesicle:   `rgba(40,${cl(g-10)},${cl(b+15)},0.70)`,
-      er:        `rgba(30,${cl(g-20)},${cl(b)},0.20)`,
-      nucleolus: `rgba(200,255,230,0.75)`,
-      pore:      `rgba(0,0,0,0.40)`
+    const cl = v => Math.max(0,Math.min(255,Math.round(v)));
+    let g,b,nr;
+    if (ctype==='aggressive') { g=80+Math.floor(Math.random()*40); b=50+Math.floor(Math.random()*30); nr=180+Math.floor(Math.random()*50); }
+    else if (ctype==='sticky') { g=140+Math.floor(Math.random()*60); b=20+Math.floor(Math.random()*30); nr=80+Math.floor(Math.random()*40); }
+    else { g=130+Math.floor(Math.random()*90); b=60+Math.floor(Math.random()*40); nr=80+Math.floor(Math.random()*60); }
+
+    this.col={
+      cyto:     `rgba(8,${cl(g-40)},${cl(b-20)},0.48)`,
+      membrane: `rgba(20,${cl(g)},${cl(b)},0.88)`,
+      membFaint:`rgba(20,${cl(g)},${cl(b)},0.28)`,
+      nucleus:  `rgba(${cl(nr)},${cl(g+20)},${cl(b+30)},0.92)`,
+      nucFaint: `rgba(${cl(nr)},${cl(g+20)},${cl(b+30)},0.40)`,
+      mito:     `rgba(${cl(nr-20)},${cl(g+10)},${cl(b)},0.65)`,
+      mitoStr:  `rgba(${cl(nr-20)},${cl(g+10)},${cl(b)},0.88)`,
+      mitoCr:   `rgba(${cl(nr-20)},${cl(g+10)},${cl(b)},0.32)`,
+      vesicle:  `rgba(40,${cl(g-10)},${cl(b+15)},0.68)`,
+      er:       `rgba(30,${cl(g-20)},${cl(b)},0.18)`,
+      nucleolus:`rgba(200,255,230,0.75)`,
+      pore:     `rgba(0,0,0,0.38)`
     };
   }
 
-  update() {
-    this.wobble     += this.wobbleSpeed * 0.016;
-    this.pulsePhase += this.pulseSpeed  * 0.016;
-    this.nucleusAng += 0.007;
-    this.x += (this.tx - this.x) * 0.016 + this.vx;
-    this.y += (this.ty - this.y) * 0.016 + this.vy;
-    this.z += (this.tz - this.z) * 0.016;
-    this.vx *= 0.97;
-    this.vy *= 0.97;
-    this.orgs.forEach(o => o.angle += o.speed);
+  update(dt, t) {
+    this.wobble     += this.wobbleSpeed*dt;
+    this.pulsePhase += this.pulseSpeed*dt;
+    this.nucleusAng += 0.007*dt*60;
+    this.orgs.forEach(o=>o.angle+=o.speed*dt*60);
+
+    if (this.floating) {
+      // gentle random float — no target
+      this.x += this.dvx; this.y += this.dvy; this.z += this.dvz;
+      // soft boundary bounce
+      if (Math.abs(this.x)>2.8){this.dvx*=-0.9;}
+      if (Math.abs(this.y)>2.8){this.dvy*=-0.9;}
+      if (Math.abs(this.z)>2.0){this.dvz*=-0.9;}
+      // slight brownian
+      this.dvx += (Math.random()-.5)*0.0008;
+      this.dvy += (Math.random()-.5)*0.0008;
+      this.dvz += (Math.random()-.5)*0.0005;
+      this.dvx *= 0.995; this.dvy *= 0.995; this.dvz *= 0.995;
+    } else if (this.bursting) {
+      this.x += this.burstVx*dt*60;
+      this.y += this.burstVy*dt*60;
+      this.z += this.burstVz*dt*60;
+      this.burstVx*=0.94; this.burstVy*=0.94; this.burstVz*=0.94;
+    } else {
+      // lerp toward target
+      const spd = behaviour==='compact' ? 0.025 : 0.018;
+      this.x += (this.tx-this.x)*spd;
+      this.y += (this.ty-this.y)*spd;
+      this.z += (this.tz-this.z)*spd;
+    }
   }
 
-  draw(ctx, cx, cy, scale) {
-    const proj = 1 / (1 + this.z * 0.10);
-    const sx   = cx + this.x * scale * proj;
-    const sy   = cy - this.y * scale * proj;
-    const r    = Math.max(2, this.radius * scale * proj * (1 + Math.sin(this.pulsePhase)*0.045));
-
-    const wobX = Math.sin(this.wobble) * r * 0.09;
-    const wobY = Math.cos(this.wobble * 0.8) * r * 0.07;
+  draw(ctx, cx, cy, sc2) {
+    const proj = 1/(1+this.z*0.09);
+    const sx   = cx+this.x*sc2*proj;
+    const sy   = cy-this.y*sc2*proj;
+    const r    = Math.max(2, this.radius*sc2*proj*(1+Math.sin(this.pulsePhase)*0.042));
+    const wobX = Math.sin(this.wobble)*r*0.09;
+    const wobY = Math.cos(this.wobble*0.8)*r*0.07;
 
     ctx.save();
-    ctx.translate(sx, sy);
+    ctx.translate(sx,sy);
 
-    // ── cytoplasm ──
-    ctx.beginPath();
-    ctx.ellipse(wobX, wobY, r*1.08, r*0.92, this.wobble*0.25, 0, Math.PI*2);
-    ctx.fillStyle = this.col.cyto;
-    ctx.fill();
+    // cytoplasm
+    ctx.beginPath(); ctx.ellipse(wobX,wobY,r*1.07,r*0.93,this.wobble*0.22,0,Math.PI*2);
+    ctx.fillStyle=this.col.cyto; ctx.fill();
 
-    // ── ER (wavy lines inside) ──
-    ctx.strokeStyle = this.col.er;
-    ctx.lineWidth   = Math.max(0.5, r*0.025);
-    for (let i = 0; i < 2; i++) {
-      const sa = this.wobble + i * 2.1;
-      ctx.beginPath();
-      for (let s = 0; s < 8; s++) {
-        const t2  = s / 7;
-        const ang = sa + t2 * 1.2;
-        const cr  = r * (0.2 + t2 * 0.55);
-        const wv  = Math.sin(t2*Math.PI*3 + this.wobble) * r * 0.05;
-        const px  = Math.cos(ang)*cr + Math.sin(ang)*wv;
-        const py  = Math.sin(ang)*cr - Math.cos(ang)*wv;
-        s === 0 ? ctx.moveTo(px, py) : ctx.lineTo(px, py);
-      }
-      ctx.stroke();
+    // ER
+    ctx.strokeStyle=this.col.er; ctx.lineWidth=Math.max(0.4,r*0.024);
+    for(let ii=0;ii<2;ii++){
+      const sa=this.wobble+ii*2.1; ctx.beginPath();
+      for(let ss=0;ss<8;ss++){
+        const tt=ss/7; const ang=sa+tt*1.2; const cr=r*(0.18+tt*0.52);
+        const wv=Math.sin(tt*Math.PI*3+this.wobble)*r*0.045;
+        const px=Math.cos(ang)*cr+Math.sin(ang)*wv; const py=Math.sin(ang)*cr-Math.cos(ang)*wv;
+        ss===0?ctx.moveTo(px,py):ctx.lineTo(px,py);
+      } ctx.stroke();
     }
 
-    // ── organelles ──
-    this.orgs.forEach(o => {
-      const ox  = Math.cos(o.angle) * o.dist * r;
-      const oy  = Math.sin(o.angle) * o.dist * r;
-      const osr = Math.max(1, o.size * r);          // guaranteed ≥ 1
-
-      if (o.isMito) {
-        // mitochondrion (elongated oval + cristae)
-        ctx.save();
-        ctx.translate(ox, oy);
-        ctx.rotate(o.angle);
-        ctx.beginPath();
-        ctx.ellipse(0, 0, osr*2.2, osr, 0, 0, Math.PI*2);
-        ctx.fillStyle   = this.col.mito;
-        ctx.fill();
-        ctx.strokeStyle = this.col.mitoStr;
-        ctx.lineWidth   = Math.max(0.4, osr*0.2);
-        ctx.stroke();
-        // cristae
-        ctx.strokeStyle = this.col.mitoCrist;
-        ctx.lineWidth   = Math.max(0.3, osr*0.12);
-        for (let ci = 0; ci < 3; ci++) {
-          const cx2 = -osr*1.2 + ci * osr * 1.2;
-          ctx.beginPath();
-          ctx.moveTo(cx2, -osr*0.7);
-          ctx.lineTo(cx2, osr*0.7);
-          ctx.stroke();
-        }
+    // organelles
+    this.orgs.forEach(o=>{
+      const ox=Math.cos(o.angle)*o.dist*r; const oy=Math.sin(o.angle)*o.dist*r;
+      const osr=Math.max(1,o.size*r);
+      if(o.isMito){
+        ctx.save(); ctx.translate(ox,oy); ctx.rotate(o.angle);
+        ctx.beginPath(); ctx.ellipse(0,0,osr*2.1,osr,0,0,Math.PI*2);
+        ctx.fillStyle=this.col.mito; ctx.fill();
+        ctx.strokeStyle=this.col.mitoStr; ctx.lineWidth=Math.max(0.4,osr*0.18); ctx.stroke();
+        ctx.strokeStyle=this.col.mitoCr; ctx.lineWidth=Math.max(0.3,osr*0.1);
+        for(let ci=0;ci<3;ci++){const cx2=-osr+ci*osr; ctx.beginPath(); ctx.moveTo(cx2,-osr*0.65); ctx.lineTo(cx2,osr*0.65); ctx.stroke();}
         ctx.restore();
       } else {
-        // vesicle
-        ctx.beginPath();
-        ctx.arc(ox, oy, osr, 0, Math.PI*2);
-        ctx.fillStyle = this.col.vesicle;
-        ctx.fill();
+        ctx.beginPath(); ctx.arc(ox,oy,osr,0,Math.PI*2); ctx.fillStyle=this.col.vesicle; ctx.fill();
       }
     });
 
-    // ── membrane ──
-    ctx.beginPath();
-    ctx.ellipse(wobX, wobY, r*1.08, r*0.92, this.wobble*0.25, 0, Math.PI*2);
-    ctx.strokeStyle = this.col.membrane;
-    ctx.lineWidth   = Math.max(1.2, r*0.08);
-    ctx.stroke();
+    // sticky blob connections (thick outer ring for compact mode)
+    if (behaviour==='compact'){
+      ctx.beginPath(); ctx.ellipse(wobX,wobY,r*1.22,r*1.08,this.wobble*0.22,0,Math.PI*2);
+      ctx.strokeStyle=this.col.membrane.replace('0.88','0.22'); ctx.lineWidth=Math.max(2,r*0.18); ctx.stroke();
+    }
 
-    // ── microvilli ──
-    const spikes = Math.max(5, Math.floor(r * 0.45));
-    ctx.strokeStyle = this.col.membFaint;
-    ctx.lineWidth   = Math.max(0.7, r*0.035);
-    for (let i = 0; i < spikes; i++) {
-      const a    = (i / spikes) * Math.PI*2 + this.wobble*0.08;
-      const len  = r * (0.18 + Math.sin(a*2.5 + this.wobble)*0.06);
-      const inR  = r * 1.04;
-      const outR = inR + len;
+    // membrane
+    ctx.beginPath(); ctx.ellipse(wobX,wobY,r*1.07,r*0.93,this.wobble*0.22,0,Math.PI*2);
+    ctx.strokeStyle=this.col.membrane; ctx.lineWidth=Math.max(1.2,r*0.08); ctx.stroke();
+
+    // microvilli
+    const spk=Math.max(5,Math.floor(r*0.42));
+    ctx.strokeStyle=this.col.membFaint; ctx.lineWidth=Math.max(0.6,r*0.032);
+    for(let ii=0;ii<spk;ii++){
+      const a=(ii/spk)*Math.PI*2+this.wobble*0.07;
+      const len=r*(0.16+Math.sin(a*2.5+this.wobble)*0.055);
       ctx.beginPath();
-      ctx.moveTo(Math.cos(a)*inR + wobX, Math.sin(a)*inR + wobY);
-      ctx.lineTo(Math.cos(a)*outR + wobX, Math.sin(a)*outR + wobY);
+      ctx.moveTo(Math.cos(a)*r*1.04+wobX,Math.sin(a)*r*1.04+wobY);
+      ctx.lineTo(Math.cos(a)*(r*1.04+len)+wobX,Math.sin(a)*(r*1.04+len)+wobY);
       ctx.stroke();
     }
 
-    // ── nucleus ──
-    const nr2 = Math.max(2, r * 0.30);
-    const nx  = Math.cos(this.nucleusAng) * r * 0.20 + wobX;
-    const ny  = Math.sin(this.nucleusAng) * r * 0.20 + wobY;
-    ctx.beginPath();
-    ctx.ellipse(nx, ny, nr2, nr2*0.88, this.nucleusAng*0.4, 0, Math.PI*2);
-    ctx.fillStyle   = this.col.nucleus;
-    ctx.fill();
-    ctx.strokeStyle = this.col.nucFaint;
-    ctx.lineWidth   = Math.max(0.7, nr2*0.12);
-    ctx.stroke();
-
-    // nuclear pores
-    ctx.fillStyle = this.col.pore;
-    for (let i = 0; i < 5; i++) {
-      const pa = (i/5)*Math.PI*2 + this.nucleusAng;
-      const pr = Math.max(0.5, nr2*0.09);
-      ctx.beginPath();
-      ctx.arc(nx + Math.cos(pa)*nr2*0.88, ny + Math.sin(pa)*nr2*0.82, pr, 0, Math.PI*2);
-      ctx.fill();
+    // nucleus
+    const nr2=Math.max(2,r*0.30);
+    const nx=Math.cos(this.nucleusAng)*r*0.19+wobX;
+    const ny=Math.sin(this.nucleusAng)*r*0.19+wobY;
+    ctx.beginPath(); ctx.ellipse(nx,ny,nr2,nr2*0.87,this.nucleusAng*0.4,0,Math.PI*2);
+    ctx.fillStyle=this.col.nucleus; ctx.fill();
+    ctx.strokeStyle=this.col.nucFaint; ctx.lineWidth=Math.max(0.6,nr2*0.1); ctx.stroke();
+    ctx.fillStyle=this.col.pore;
+    for(let ii=0;ii<5;ii++){
+      const pa=(ii/5)*Math.PI*2+this.nucleusAng;
+      ctx.beginPath(); ctx.arc(nx+Math.cos(pa)*nr2*0.86,ny+Math.sin(pa)*nr2*0.80,Math.max(0.5,nr2*0.09),0,Math.PI*2); ctx.fill();
     }
-
-    // nucleolus
-    const nolR = Math.max(1, nr2*0.22);
-    ctx.beginPath();
-    ctx.arc(nx + nr2*0.25, ny - nr2*0.25, nolR, 0, Math.PI*2);
-    ctx.fillStyle = this.col.nucleolus;
-    ctx.fill();
+    ctx.beginPath(); ctx.arc(nx+nr2*0.24,ny-nr2*0.24,Math.max(1,nr2*0.21),0,Math.PI*2);
+    ctx.fillStyle=this.col.nucleolus; ctx.fill();
 
     ctx.restore();
   }
 }
 
-// ─── pressure particles ───────────────────────────────────────────────────────
-for (let i = 0; i < MAX_PP; i++)
-  ppPool.push({active:false,x:0,y:0,vx:0,vy:0,life:0,maxLife:0,sz:0});
+// ── burst fragment particles ──────────────────────────────────────────────────
+function triggerBurst() {
+  burstParts = [];
+  cells.forEach(c=>{
+    // push cells outward
+    const ang = Math.atan2(c.y,c.x);
+    const spd = 0.12+Math.random()*0.1;
+    c.bursting = true; c.floating = false;
+    c.burstVx = Math.cos(ang)*spd + (Math.random()-.5)*0.08;
+    c.burstVy = Math.sin(ang)*spd + (Math.random()-.5)*0.08;
+    c.burstVz = (Math.random()-.5)*0.06;
+    // spawn debris particles
+    for(let i=0;i<4;i++){
+      burstParts.push({
+        x:c.x, y:c.y, z:c.z,
+        vx:(Math.random()-.5)*0.3, vy:(Math.random()-.5)*0.3, vz:(Math.random()-.5)*0.2,
+        life:0, maxLife:40+Math.random()*30, sz:1.5+Math.random()*2
+      });
+    }
+  });
+  showBadge('BURST — CELLULAR DISRUPTION','#ff6b6b','rgba(60,10,10,0.9)');
+}
 
-function emitWave(ai) {
-  const a   = acts[ai];
-  const ap  = actPos[ai];
-  const ar  = Math.min(CW, CH) * 0.37;
-  const ax  = CW/2 + ap.ax * ar;
-  const ay  = CH/2 + ap.ay * ar;
-  const cnt = 2 + Math.floor(a.freq * 0.6);
-  let   sp  = 0;
-  for (const p of ppPool) {
-    if (p.active || sp >= cnt) continue;
-    const dx   = CW/2 - ax,  dy = CH/2 - ay;
-    const dist = Math.sqrt(dx*dx + dy*dy) || 1;
-    const spd  = 1.8 + a.freq * 0.3;
-    p.active  = true;
-    p.x = ax + (Math.random()-.5)*6;
-    p.y = ay + (Math.random()-.5)*6;
-    p.vx = (dx/dist + (Math.random()-.5)*0.3) * spd;
-    p.vy = (dy/dist + (Math.random()-.5)*0.3) * spd;
-    p.life    = 0;
-    p.maxLife = 28 + Math.random()*22;
-    p.sz      = 1.8 + Math.random()*1.6;
-    sp++;
+function endBurst() {
+  cells.forEach(c=>{ c.bursting=false; });
+  setTargets(simTime/DURATION);
+}
+
+// ── pressure particles ────────────────────────────────────────────────────────
+for(let i=0;i<MAX_PP;i++) ppPool.push({active:false,x:0,y:0,vx:0,vy:0,life:0,maxLife:0,sz:0});
+
+function emitWave(ai){
+  const a=acts[ai]; const ap=actPos[ai];
+  const ar=Math.min(CW,CH)*0.37;
+  const ax=CW/2+ap.ax*ar; const ay=CH/2+ap.ay*ar;
+  const cnt=2+Math.floor(a.freq*0.5); let sp=0;
+  for(const p of ppPool){
+    if(p.active||sp>=cnt) continue;
+    const dx=CW/2-ax; const dy=CH/2-ay; const dist=Math.sqrt(dx*dx+dy*dy)||1;
+    const spd=1.6+a.freq*0.28;
+    p.active=true; p.x=ax+(Math.random()-.5)*5; p.y=ay+(Math.random()-.5)*5;
+    p.vx=(dx/dist+(Math.random()-.5)*0.28)*spd; p.vy=(dy/dist+(Math.random()-.5)*0.28)*spd;
+    p.life=0; p.maxLife=26+Math.random()*20; p.sz=1.6+Math.random()*1.4; sp++;
   }
 }
 
-// ─── actuators ────────────────────────────────────────────────────────────────
-function initActs() {
-  acts    = [];
-  actPos  = [];
-  for (let i = 0; i < NUM_ACT; i++) {
-    acts.push({ phase: Math.round((i/NUM_ACT)*360), freq: +(1+(i%5)*0.8).toFixed(1) });
-    const a = (i / NUM_ACT) * Math.PI * 2;
-    actPos.push({ ax: Math.cos(a), ay: Math.sin(a) });
+// ── actuators ─────────────────────────────────────────────────────────────────
+function initActs(){
+  acts=[]; actPos=[];
+  for(let i=0;i<NUM_ACT;i++){
+    acts.push({phase:Math.round((i/NUM_ACT)*360), freq:+(1+(i%5)*0.8).toFixed(1)});
+    const a=(i/NUM_ACT)*Math.PI*2;
+    actPos.push({ax:Math.cos(a), ay:Math.sin(a)});
   }
   renderActPanel();
 }
 
-function renderActPanel() {
-  const el = document.getElementById('alist');
-  el.innerHTML = '';
-  acts.forEach((a, i) => {
-    const d = document.createElement('div');
-    d.className = 'arow';
-    d.innerHTML =
-      `<div class="albl">ACT-${String(i+1).padStart(2,'0')} <span class="aval" id="av${i}">${a.phase}° ${a.freq.toFixed(1)}Hz</span></div>` +
-      `<input type="range" min="0" max="360" value="${a.phase}" step="1" oninput="upAct(${i},'phase',+this.value)">` +
+function renderActPanel(){
+  const el=document.getElementById('alist'); el.innerHTML='';
+  acts.forEach((a,i)=>{
+    const d=document.createElement('div'); d.className='arow';
+    d.innerHTML=`<div class="albl">ACT-${String(i+1).padStart(2,'0')} <span class="aval" id="av${i}">${a.phase}° ${a.freq.toFixed(1)}Hz</span></div>`+
+      `<input type="range" min="0" max="360" value="${a.phase}" step="1" oninput="upAct(${i},'phase',+this.value)">`+
       `<input type="range" min="0.1" max="10"  value="${a.freq}"  step="0.1" oninput="upAct(${i},'freq',+this.value)">`;
     el.appendChild(d);
   });
 }
 
-function upAct(i, k, v) {
-  acts[i][k] = v;
-  document.getElementById('av'+i).textContent = acts[i].phase + '° ' + acts[i].freq.toFixed(1) + 'Hz';
-  if (cells.length) rebuildTargets();
-}
+function upAct(i,k,v){ acts[i][k]=v; document.getElementById('av'+i).textContent=acts[i].phase+'° '+acts[i].freq.toFixed(1)+'Hz'; }
 
-function setActsForShape(shape) {
-  const p = ACT_PRESETS[shape] || ACT_PRESETS.sphere;
-  acts.forEach((a, i) => { a.phase = p.ph[i]; a.freq = p.fr[i]; });
+function setActsForShape(shape){
+  const p=ACT_PRESETS[shape]||ACT_PRESETS.sphere;
+  acts.forEach((a,i)=>{a.phase=p.ph[i]; a.freq=p.fr[i];});
   renderActPanel();
 }
 
-// ─── cell spawning ────────────────────────────────────────────────────────────
-function spawnCells(type) {
-  inputType = type;
-  inSeed    = Math.floor(Math.random()*99999) + 1;
-  cells     = [];
-  document.getElementById('dh').style.display    = 'none';
-  document.getElementById('mpbar').style.display = 'block';
-  document.getElementById('mptext').textContent  = 'FORMING ' + type.toUpperCase() + ' — ' + cellCount + ' CELLS';
+// ── injection ─────────────────────────────────────────────────────────────────
+function injectCells(){
+  cells=[]; burstParts=[]; burstDone=false;
+  injected=true; playing=false; simTime=0;
+  inSeed=Math.floor(Math.random()*99999)+1;
 
-  const pts = shapePoints(type, cellCount, inSeed);
-  for (let i = 0; i < cellCount; i++) {
-    // start from centre, target = shape position
-    const c = new BioCell(0, 0, 0, i);
-    c.tx = pts[i].x;
-    c.ty = pts[i].y;
-    c.tz = pts[i].z;
-    cells.push(c);
+  document.getElementById('inject-btn').style.display='none';
+  document.getElementById('inject-hint').style.display='none';
+  document.getElementById('tsl').value=0;
+  document.getElementById('play-btn').textContent='▶ START';
+  updateTimeDisplay(0);
+  updateBars(0);
+
+  for(let i=0;i<cellCount;i++) cells.push(new BioCell(i, cellType));
+  metHist=[[],[],[],[]];
+  updateStatus(cellCount+' CELLS INJECTED  |  OUTPUT: '+outputType.toUpperCase()+'  |  '+behaviour.toUpperCase());
+}
+
+function resetSim(){
+  cells=[]; burstParts=[]; injected=false; playing=false; simTime=0; burstDone=false;
+  document.getElementById('inject-btn').style.display='block';
+  document.getElementById('inject-hint').style.display='block';
+  document.getElementById('play-btn').textContent='▶ START';
+  document.getElementById('tsl').value=0;
+  updateTimeDisplay(0); updateBars(0);
+  updateStatus('ZERO-G CELL SIMULATOR — READY');
+  hideBadge();
+}
+
+// ── targets ───────────────────────────────────────────────────────────────────
+function setTargets(t){
+  if(!cells.length) return;
+  const outP=shapePoints(outputType,cellCount,outSeed);
+  cells.forEach((c,i)=>{
+    const op=outP[i]||outP[0];
+    c.tx=op.x; c.ty=op.y; c.tz=op.z;
+    c.floating=false; c.bursting=false;
+  });
+}
+
+// ── play / scrub ──────────────────────────────────────────────────────────────
+function togglePlay(){
+  if(!injected) return;
+  playing=!playing;
+  document.getElementById('play-btn').textContent=playing?'⏸ PAUSE':'▶ START';
+  if(playing && simTime===0){
+    // fire actuators
+    cells.forEach(c=>c.floating=false);
+    setTargets(0);
+    setActsForShape(outputType);
+
+    // show compact badge
+    if(behaviour==='compact') showBadge('COMPACT MODE — CELLS BONDING','#ffb83d','rgba(42,26,0,0.9)');
   }
-  metHist = [[],[],[],[]];
-  updateStatus(cellCount + ' CELLS  |  INPUT: ' + type.toUpperCase() + '  |  OUTPUT: ' + outputType.toUpperCase());
-  rebuildTargets();
+  lastTS=null;
 }
 
-function rebuildTargets() {
-  if (!cells.length || !inputType) return;
-  const t    = timeDay / 365;
-  const ease = t < 0.5 ? 2*t*t : -1 + (4-2*t)*t;
-  const inP  = shapePoints(inputType,  cellCount, inSeed);
-  const outP = shapePoints(outputType, cellCount, outSeed);
-  cells.forEach((c, i) => {
-    const ip = inP[i]  || inP[0];
-    const op = outP[i] || outP[0];
-    c.tx = ip.x + (op.x - ip.x) * ease;
-    c.ty = ip.y + (op.y - ip.y) * ease;
-    c.tz = ip.z + (op.z - ip.z) * ease;
-  });
+function onScrub(el){
+  playing=false;
+  document.getElementById('play-btn').textContent='▶ START';
+  simTime=(+el.value/1000)*DURATION;
+  applyTime(simTime);
 }
 
-// ─── shape selection ──────────────────────────────────────────────────────────
-function selectShape(shape, el) {
-  document.querySelectorAll('.sopt').forEach(s => s.classList.remove('active'));
-  el.classList.add('active');
-  outputType = shape;
-  outSeed    = Math.floor(Math.random()*99999) + 1;
-  setActsForShape(shape);
-  metHist    = [[],[],[],[]];
-  if (cells.length) { rebuildTargets(); updateStatus(cellCount + ' CELLS  |  → ' + shape.toUpperCase()); }
-}
+function applyTime(t){
+  const pct=t/DURATION;
+  updateTimeDisplay(t);
+  updateBars(pct);
+  document.getElementById('tsl').value=Math.round(pct*1000);
 
-function changeCells(d) { setCount(cellCount + d); }
-function setCount(n) {
-  cellCount = Math.max(3, Math.min(120, n));
-  document.getElementById('ccv').textContent = cellCount;
-  if (inputType) spawnCells(inputType);
-}
+  if(!cells.length) return;
 
-// ─── time scrubber ────────────────────────────────────────────────────────────
-function onTime(el) {
-  timeDay = +el.value;
-  const mo  = MONTHS[Math.floor(timeDay / 30.4) % 12];
-  document.getElementById('tdisp').textContent = timeDay === 0 ? 'Day 0' : mo + ' +' + timeDay + 'd';
-  const pct = Math.round((timeDay/365)*100);
-  document.getElementById('mpct').textContent    = pct + '%';
-  document.getElementById('mpfill').style.width  = pct + '%';
-  updateBars(timeDay);
-  if (cells.length) rebuildTargets();
-}
-
-function updateBars(day) {
-  const c = document.getElementById('gbars');
-  if (!c.children.length) for (let i=0;i<40;i++) { const b=document.createElement('div'); b.className='gb'; c.appendChild(b); }
-  Array.from(c.children).forEach((b, i) => {
-    const thr = (i/40)*365;
-    const h   = day >= thr ? Math.round(20 + Math.sin(i*0.5)*8 + (day/365)*50) : 5;
-    b.style.height     = h + '%';
-    b.style.background = day >= thr ? '#2a8a5a' : '#1a3a2a';
-  });
-}
-
-function updateStatus(msg) { document.getElementById('stbar').textContent = msg; }
-
-// ─── metric charts ────────────────────────────────────────────────────────────
-const CHART_COLORS = ['#3dffa0','#3ab8ff','#ffb83d','#ff6b6b'];
-const CHART_FILLS  = ['rgba(13,42,26,0.7)','rgba(10,26,42,0.7)','rgba(42,26,0,0.7)','rgba(42,10,10,0.7)'];
-
-function drawChart(id, data, lc, fc) {
-  const cv = document.getElementById(id);
-  if (!cv || data.length < 2) return;
-  const dpr = window.devicePixelRatio || 1;
-  const W2  = cv.offsetWidth || 180;
-  const H2  = 52;
-  cv.width  = W2 * dpr;
-  cv.height = H2 * dpr;
-  const ctx = cv.getContext('2d');
-  ctx.scale(dpr, dpr);
-  ctx.clearRect(0, 0, W2, H2);
-  const mn   = Math.min(...data) * 0.97;
-  const mx   = Math.max(...data) * 1.03;
-  const rng  = mx - mn || 1;
-  const step = W2 / (data.length - 1);
-
-  ctx.beginPath();
-  ctx.moveTo(0, H2);
-  data.forEach((v,i) => ctx.lineTo(i*step, H2 - ((v-mn)/rng)*(H2-4)));
-  ctx.lineTo((data.length-1)*step, H2);
-  ctx.closePath();
-  ctx.fillStyle = fc;
-  ctx.fill();
-
-  ctx.beginPath();
-  data.forEach((v,i) => i === 0 ? ctx.moveTo(0, H2 - ((v-mn)/rng)*(H2-4)) : ctx.lineTo(i*step, H2 - ((v-mn)/rng)*(H2-4)));
-  ctx.strokeStyle = lc;
-  ctx.lineWidth   = 1.5;
-  ctx.stroke();
-
-  const lv = data[data.length-1];
-  const lx = (data.length-1)*step;
-  const ly = H2 - ((lv-mn)/rng)*(H2-4);
-  ctx.beginPath();
-  ctx.arc(lx, ly, 2.5, 0, Math.PI*2);
-  ctx.fillStyle = lc;
-  ctx.fill();
-}
-
-// ─── main render loop ─────────────────────────────────────────────────────────
-function loop() {
-  requestAnimationFrame(loop);
-  tick  += 0.008;
-  frame += 1;
-
-  // guard: canvas not ready yet
-  if (!CX || CW === 0 || CH === 0) { sizeCanvas(); return; }
-
-  const cx = CW / 2, cy = CH / 2;
-  const sc = Math.min(CW, CH) * 0.092;
-
-  // background
-  CX.fillStyle = '#020608';
-  CX.fillRect(0, 0, CW, CH);
-
-  // stars
-  if (!stars) stars = Array.from({length:300}, () => ({
-    x: Math.random(), y: Math.random(), r: Math.random()*1.2, s: 0.3+Math.random()*0.5
-  }));
-  stars.forEach(s => {
-    CX.beginPath();
-    CX.arc(s.x*CW, s.y*CH, s.r, 0, Math.PI*2);
-    CX.fillStyle = `rgba(20,70,40,${s.s*(0.4+Math.sin(tick+s.x*10)*0.3)})`;
-    CX.fill();
-  });
-
-  // actuator ring
-  const ar = Math.min(CW, CH) * 0.37;
-  actPos.forEach((ap, i) => {
-    const a    = acts[i];
-    const ax   = cx + ap.ax * ar;
-    const ay   = cy + ap.ay * ar;
-    const wave = Math.sin(tick * a.freq + a.phase * Math.PI/180);
-    const fire = Math.floor(tick * a.freq * 2);
-
-    if (cells.length && fire !== prevFire[i]) emitWave(i);
-    prevFire[i] = fire;
-
-    // spoke
-    CX.beginPath(); CX.moveTo(ax, ay); CX.lineTo(cx, cy);
-    CX.strokeStyle = 'rgba(20,70,40,0.12)'; CX.lineWidth = 0.5; CX.stroke();
-
-    // node
-    CX.beginPath();
-    CX.arc(ax, ay, 7 + wave*3.5, 0, Math.PI*2);
-    CX.fillStyle   = `rgba(20,${Math.round(90+wave*110)},50,${0.3+wave*0.3})`;
-    CX.strokeStyle = `rgba(61,255,160,${(0.3+wave*0.3)*0.55})`;
-    CX.lineWidth   = 1.5;
-    CX.fill(); CX.stroke();
-
-    // expanding pulse ring
-    const pr = (tick * a.freq) % 1;
-    if (pr < 0.5) {
-      CX.beginPath();
-      CX.arc(ax, ay, 7 + pr * ar * 0.4, 0, Math.PI*2);
-      CX.strokeStyle = `rgba(61,255,160,${(0.5-pr)*0.28})`;
-      CX.lineWidth   = 1; CX.stroke();
+  if(behaviour==='burst'){
+    if(pct<0.45){
+      // heading toward halfway
+      const pp=pct/0.45;
+      const outP=shapePoints(outputType,cellCount,outSeed);
+      cells.forEach((c,i)=>{
+        const op=outP[i]||outP[0];
+        c.tx=c.x+(op.x-c.x)*pp*0.4;
+        c.ty=c.y+(op.y-c.y)*pp*0.4;
+        c.tz=c.z+(op.z-c.z)*pp*0.4;
+        c.floating=false; c.bursting=false;
+      });
+    } else if(pct<0.55){
+      // burst zone — if scrubbing into it, freeze burst state
+      if(!burstDone){ /* burst triggered by auto-play */ }
+    } else {
+      // after burst, reform
+      const pp=(pct-0.55)/0.45;
+      const outP=shapePoints(outputType,cellCount,outSeed);
+      cells.forEach((c,i)=>{
+        const op=outP[i]||outP[0];
+        c.tx=op.x; c.ty=op.y; c.tz=op.z;
+        c.floating=false; c.bursting=false;
+        c.x=c.x+(op.x-c.x)*pp;
+        c.y=c.y+(op.y-c.y)*pp;
+        c.z=c.z+(op.z-c.z)*pp;
+      });
     }
-
-    // label
-    CX.fillStyle = 'rgba(40,110,65,0.55)';
-    CX.font      = '7px Courier New';
-    CX.fillText('A'+(i+1), ax-5, ay+14);
-  });
-
-  // pressure particles
-  ppPool.forEach(p => {
-    if (!p.active) return;
-    p.life++; p.x += p.vx; p.y += p.vy;
-    const tf   = p.life / p.maxLife;
-    const fade = tf < 0.2 ? tf/0.2 : 1-(tf-0.2)/0.8;
-    if (p.life >= p.maxLife) { p.active = false; return; }
-    CX.beginPath();
-    CX.arc(p.x, p.y, p.sz * (1 - tf*0.4), 0, Math.PI*2);
-    CX.fillStyle = `rgba(61,255,160,${(fade*0.7).toFixed(2)})`;
-    CX.fill();
-  });
-
-  // cell-cell junctions
-  if (cells.length > 1) {
-    CX.strokeStyle = 'rgba(20,90,50,0.10)';
-    CX.lineWidth   = 0.6;
-    for (let i = 0; i < cells.length; i++) {
-      const pj1 = 1 / (1 + cells[i].z * 0.10);
-      const sx  = cx + cells[i].x * sc * pj1;
-      const sy  = cy - cells[i].y * sc * pj1;
-      for (let j = i+1; j < cells.length && j < i+4; j++) {
-        const pj2 = 1 / (1 + cells[j].z * 0.10);
-        const ex  = cx + cells[j].x * sc * pj2;
-        const ey  = cy - cells[j].y * sc * pj2;
-        if (Math.hypot(ex-sx, ey-sy) < sc * 0.85) {
-          CX.beginPath(); CX.moveTo(sx,sy); CX.lineTo(ex,ey); CX.stroke();
-        }
-      }
-    }
-  }
-
-  // update cells
-  cells.forEach(c => c.update());
-
-  // depth sort and draw
-  const sorted = cells.slice().sort((a,b) => a.z - b.z);
-  sorted.forEach(c => c.draw(CX, cx, cy, sc));
-
-  // metrics (every 10 frames)
-  if (frame % 10 === 0 && cells.length) {
-    const t2   = timeDay / 365;
-    const ease = t2 < 0.5 ? 2*t2*t2 : -1+(4-2*t2)*t2;
-    const sp   = SHAPE_PARAMS[inputType]  || SHAPE_PARAMS.sphere;
-    const ep   = SHAPE_PARAMS[outputType] || SHAPE_PARAMS.sphere;
-    const gr   = 1 + t2*0.55 + Math.sin(t2*Math.PI)*0.1;
-    const ns   = (Math.random()-.5)*0.025;
-    const vals = [
-      +((sp.vol  + (ep.vol -sp.vol )*ease)*gr*cellCount/30 + ns   ).toFixed(2),
-      +((sp.area + (ep.area-sp.area)*ease)*gr*cellCount/30 + ns*2 ).toFixed(2),
-      +((sp.sph  + (ep.sph -sp.sph )*ease)                + ns*.04).toFixed(3),
-      +(acts.reduce((s,a)=>s+a.freq*a.phase/360,0)/NUM_ACT*(1+t2) ).toFixed(2)
-    ];
-    vals.forEach((v,i) => {
-      document.getElementById('mv'+i).textContent = v;
-      metHist[i].push(v);
-      if (metHist[i].length > 100) metHist[i].shift();
-      drawChart('mc'+i, metHist[i], CHART_COLORS[i], CHART_FILLS[i]);
+  } else {
+    // normal / compact morph
+    const outP=shapePoints(outputType,cellCount,outSeed);
+    cells.forEach((c,i)=>{
+      const op=outP[i]||outP[0];
+      c.tx=op.x; c.ty=op.y; c.tz=op.z;
+      c.floating=false; c.bursting=false;
     });
   }
 }
 
-// ─── drag & drop ──────────────────────────────────────────────────────────────
-document.querySelectorAll('.copt').forEach(el => {
-  el.addEventListener('dragstart', e => e.dataTransfer.setData('cellType', el.dataset.type));
-});
-const spEl = document.getElementById('sp');
-spEl.addEventListener('dragover', e => e.preventDefault());
-spEl.addEventListener('drop', e => {
-  e.preventDefault();
-  const type = e.dataTransfer.getData('cellType');
-  if (!type) return;
-  spawnCells(type);
-  timeDay = 0;
-  document.getElementById('tsl').value = 0;
-  document.getElementById('mpct').textContent   = '0%';
-  document.getElementById('mpfill').style.width = '0%';
-  document.getElementById('tdisp').textContent  = 'Day 0';
-  updateBars(0);
-});
+// ── time label ────────────────────────────────────────────────────────────────
+function updateTimeDisplay(t){
+  document.getElementById('tdisp').textContent=t.toFixed(2)+'s / '+DURATION.toFixed(2)+'s';
+  const pct=Math.round((t/DURATION)*100);
+  document.getElementById('mpct').textContent=pct+'%';
+  // colour the slider track
+  const sl=document.getElementById('tsl');
+  sl.style.background=`linear-gradient(to right,#3dffa0 ${pct}%,#1a3a2a ${pct}%)`;
+}
 
-// ─── boot ─────────────────────────────────────────────────────────────────────
-window.addEventListener('load', () => {
-  initCanvas();
-  initActs();
-  updateBars(0);
-  loop();
+function updateBars(pct){
+  const c=document.getElementById('gbars');
+  if(!c.children.length) for(let i=0;i<40;i++){const b=document.createElement('div');b.className='gb';c.appendChild(b);}
+  Array.from(c.children).forEach((b,i)=>{
+    const thr=i/40;
+    const h=pct>=thr ? Math.round(15+Math.sin(i*0.6)*10+pct*55) : 4;
+    b.style.height=h+'%';
+    b.style.background=pct>=thr?'#2a8a5a':'#1a3a2a';
+  });
+}
+
+function updateStatus(msg){document.getElementById('stbar').textContent=msg;}
+
+function showBadge(text,color,bg){
+  const b=document.getElementById('behav-badge');
+  b.textContent=text; b.style.color=color; b.style.background=bg;
+  b.style.border='1px solid '+color; b.style.opacity='1';
+}
+function hideBadge(){document.getElementById('behav-badge').style.opacity='0';}
+
+// ── cell type & output ────────────────────────────────────────────────────────
+function setCellType(type, el){
+  cellType=type;
+  document.querySelectorAll('.copt').forEach(s=>s.classList.remove('active'));
+  el.classList.add('active');
+  resolveBehaviour();
+}
+
+function selectShape(shape,el){
+  outputType=shape; outSeed=Math.floor(Math.random()*99999)+1;
+  document.querySelectorAll('.sopt').forEach(s=>s.classList.remove('active'));
+  el.classList.add('active');
+  setActsForShape(shape);
+  resolveBehaviour();
+  if(injected) updateStatus(cellCount+' CELLS  |  → '+shape.toUpperCase()+'  |  '+behaviour.toUpperCase());
+}
+
+function resolveBehaviour(){
+  behaviour = BEHAVIOUR[cellType+':'+outputType] || 'normal';
+  burstDone=false;
+}
+
+function changeCells(d){setCount(cellCount+d);}
+function setCount(n){
+  cellCount=Math.max(3,Math.min(120,n));
+  document.getElementById('ccv').textContent=cellCount;
+}
+
+// ── metric charts ─────────────────────────────────────────────────────────────
+function drawChart(id,data,lc,fc){
+  const cv=document.getElementById(id); if(!cv||data.length<2) return;
+  const dpr=window.devicePixelRatio||1; const W2=cv.offsetWidth||180; const H2=48;
+  cv.width=W2*dpr; cv.height=H2*dpr;
+  const ctx=cv.getContext('2d'); ctx.scale(dpr,dpr); ctx.clearRect(0,0,W2,H2);
+  const mn=Math.min(...data)*0.97,mx=Math.max(...data)*1.03,rng=mx-mn||1;
+  const step=W2/(data.length-1);
+  ctx.beginPath(); ctx.moveTo(0,H2);
+  data.forEach((v,i)=>ctx.lineTo(i*step,H2-((v-mn)/rng)*(H2-4)));
+  ctx.lineTo((data.length-1)*step,H2); ctx.closePath(); ctx.fillStyle=fc; ctx.fill();
+  ctx.beginPath();
+  data.forEach((v,i)=>i===0?ctx.moveTo(0,H2-((v-mn)/rng)*(H2-4)):ctx.lineTo(i*step,H2-((v-mn)/rng)*(H2-4)));
+  ctx.strokeStyle=lc; ctx.lineWidth=1.5; ctx.stroke();
+  const lv=data[data.length-1],lx=(data.length-1)*step,ly=H2-((lv-mn)/rng)*(H2-4);
+  ctx.beginPath(); ctx.arc(lx,ly,2.5,0,Math.PI*2); ctx.fillStyle=lc; ctx.fill();
+}
+
+// ── main loop ─────────────────────────────────────────────────────────────────
+function loop(ts){
+  requestAnimationFrame(loop);
+  const dt = lastTS ? Math.min((ts-lastTS)/1000, 0.05) : 0.016;
+  lastTS=ts; tick+=dt; frame++;
+
+  if(!CX||CW===0||CH===0){sizeCanvas();return;}
+  const cx=CW/2,cy=CH/2,sc2=Math.min(CW,CH)*0.092;
+
+  // ── auto-advance time ──
+  if(playing && injected){
+    simTime=Math.min(simTime+dt,DURATION);
+    const pct=simTime/DURATION;
+
+    // burst trigger
+    if(behaviour==='burst' && pct>=0.45 && pct<0.56 && !burstDone){
+      burstDone=true;
+      triggerBurst();
+      setTimeout(endBurst, 600);
+    }
+
+    // normal/compact target update (not during burst window)
+    if(behaviour!=='burst' || pct<0.44 || pct>0.56){
+      setTargets(pct);
+    }
+
+    updateTimeDisplay(simTime);
+    updateBars(pct);
+    document.getElementById('tsl').value=Math.round(pct*1000);
+
+    if(simTime>=DURATION){
+      playing=false;
+      document.getElementById('play-btn').textContent='▶ REPLAY';
+      simTime=DURATION;
+      if(behaviour==='compact') showBadge('COMPACT — BONDED','#ffb83d','rgba(42,26,0,0.9)');
+      else if(behaviour==='burst') showBadge('BURST COMPLETE — REFORMED','#ff6b6b','rgba(60,10,10,0.9)');
+    }
+  }
+
+  // ── draw ──────────────────────────────────────────────────────────────────
+  CX.fillStyle='#020608'; CX.fillRect(0,0,CW,CH);
+
+  // stars
+  if(!stars) stars=Array.from({length:280},()=>({x:Math.random(),y:Math.random(),r:Math.random()*1.2,s:0.3+Math.random()*0.5}));
+  stars.forEach(s=>{
+    CX.beginPath(); CX.arc(s.x*CW,s.y*CH,s.r,0,Math.PI*2);
+    CX.fillStyle=`rgba(20,70,40,${s.s*(0.4+Math.sin(tick+s.x*10)*0.28)})`; CX.fill();
+  });
+
+  const ar=Math.min(CW,CH)*0.37;
+
+  // actuator ring (only draw when not floating)
+  if(injected && !cells.every(c=>c.floating)){
+    actPos.forEach((ap,i)=>{
+      const a=acts[i];
+      const ax=cx+ap.ax*ar; const ay=cy+ap.ay*ar;
+      const wave=Math.sin(tick*a.freq+a.phase*Math.PI/180);
+      const fire=Math.floor(tick*a.freq*2);
+      if(fire!==prevFire[i]) emitWave(i);
+      prevFire[i]=fire;
+      CX.beginPath(); CX.moveTo(ax,ay); CX.lineTo(cx,cy);
+      CX.strokeStyle='rgba(20,70,40,0.10)'; CX.lineWidth=0.5; CX.stroke();
+      CX.beginPath(); CX.arc(ax,ay,6+wave*3,0,Math.PI*2);
+      CX.fillStyle=`rgba(20,${Math.round(90+wave*110)},50,${0.28+wave*0.28})`;
+      CX.strokeStyle=`rgba(61,255,160,${(0.28+wave*0.28)*0.5})`;
+      CX.lineWidth=1.4; CX.fill(); CX.stroke();
+      const pr=(tick*a.freq)%1;
+      if(pr<0.5){
+        CX.beginPath(); CX.arc(ax,ay,6+pr*ar*0.38,0,Math.PI*2);
+        CX.strokeStyle=`rgba(61,255,160,${(0.5-pr)*0.25})`; CX.lineWidth=1; CX.stroke();
+      }
+      CX.fillStyle='rgba(40,110,65,0.5)'; CX.font='7px Courier New'; CX.fillText('A'+(i+1),ax-5,ay+13);
+    });
+  }
+
+  // pressure particles
+  ppPool.forEach(p=>{
+    if(!p.active) return;
+    p.life++; p.x+=p.vx; p.y+=p.vy;
+    const tf=p.life/p.maxLife; const fade=tf<0.2?tf/0.2:1-(tf-0.2)/0.8;
+    if(p.life>=p.maxLife){p.active=false;return;}
+    CX.beginPath(); CX.arc(p.x,p.y,p.sz*(1-tf*0.4),0,Math.PI*2);
+    CX.fillStyle=`rgba(61,255,160,${(fade*0.65).toFixed(2)})`; CX.fill();
+  });
+
+  // burst debris
+  burstParts.forEach(p=>{
+    p.life++; p.x+=p.vx; p.y+=p.vy; p.vx*=0.92; p.vy*=0.92;
+    if(p.life>=p.maxLife) return;
+    const tf=p.life/p.maxLife; const fade=1-tf;
+    const sx2=cx+p.x*sc2; const sy2=cy-p.y*sc2;
+    CX.beginPath(); CX.arc(sx2,sy2,p.sz*(1-tf*0.6),0,Math.PI*2);
+    CX.fillStyle=`rgba(255,100,60,${(fade*0.8).toFixed(2)})`; CX.fill();
+  });
+
+  // cell-cell junctions
+  if(cells.length>1){
+    CX.lineWidth=behaviour==='compact'?1.2:0.6;
+    CX.strokeStyle=behaviour==='compact'?'rgba(200,160,30,0.25)':'rgba(20,90,50,0.09)';
+    for(let i=0;i<cells.length;i++){
+      const pj1=1/(1+cells[i].z*0.09);
+      const sx2=cx+cells[i].x*sc2*pj1; const sy2=cy-cells[i].y*sc2*pj1;
+      const lim=behaviour==='compact'?6:4;
+      for(let j=i+1;j<cells.length&&j<i+lim;j++){
+        const pj2=1/(1+cells[j].z*0.09);
+        const ex=cx+cells[j].x*sc2*pj2; const ey=cy-cells[j].y*sc2*pj2;
+        const thresh=behaviour==='compact'?sc2*1.1:sc2*0.82;
+        if(Math.hypot(ex-sx2,ey-sy2)<thresh){CX.beginPath();CX.moveTo(sx2,sy2);CX.lineTo(ex,ey);CX.stroke();}
+      }
+    }
+  }
+
+  // update & draw cells
+  cells.forEach(c=>c.update(dt,simTime/DURATION));
+  cells.slice().sort((a,b)=>a.z-b.z).forEach(c=>c.draw(CX,cx,cy,sc2));
+
+  // metrics
+  if(frame%10===0 && cells.length){
+    const t2=simTime/DURATION;
+    const sp=SHAPE_PARAMS['sphere'], ep=SHAPE_PARAMS[outputType]||SHAPE_PARAMS.sphere;
+    const ease=t2<0.5?2*t2*t2:-1+(4-2*t2)*t2;
+    const gr=1+t2*0.45+Math.sin(t2*Math.PI)*0.08;
+    const ns=(Math.random()-.5)*0.022;
+    const vals=[
+      +((sp.vol+(ep.vol-sp.vol)*ease)*gr*cellCount/30+ns).toFixed(2),
+      +((sp.area+(ep.area-sp.area)*ease)*gr*cellCount/30+ns*2).toFixed(2),
+      +((sp.sph+(ep.sph-sp.sph)*ease)+ns*.04).toFixed(3),
+      +(acts.reduce((s,a)=>s+a.freq*a.phase/360,0)/NUM_ACT*(1+t2)).toFixed(2)
+    ];
+    vals.forEach((v,i)=>{
+      document.getElementById('mv'+i).textContent=v;
+      metHist[i].push(v); if(metHist[i].length>100) metHist[i].shift();
+      drawChart('mc'+i,metHist[i],CHART_COLORS[i],CHART_FILLS[i]);
+    });
+  }
+}
+
+// ── boot ──────────────────────────────────────────────────────────────────────
+window.addEventListener('load',()=>{
+  initCanvas(); initActs(); updateBars(0); requestAnimationFrame(loop);
 });
 </script>
 </body>
